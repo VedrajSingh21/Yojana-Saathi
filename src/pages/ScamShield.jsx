@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { inspectDemoMessage } from '../utils/demoPlanner.js';
 
 export default function ScamShield() {
   const { lang, t } = useLanguage();
@@ -11,7 +12,7 @@ export default function ScamShield() {
     en: {
       scanMessagesTitle: "Scan Messages & Links",
       scanMessagesDesc: "Paste messages asking for money, OTPs, or redirecting to fake websites.",
-      scanPlaceholder: "Example: 'Congratulations! You have been selected for PM Yojana assistance. Click here to claim ₹50,000 immediately: http://pm-yojana-claims.net/pay...'",
+      scanPlaceholder: "Example: 'Congratulations! You have been selected for PM Yojana assistance. Click here to claim ₹50,000 immediately: https://example.invalid/pay...'",
       scanBtn: "Scan Message",
       loadSampleBtn: "Load Fake Message Sample",
       placeholderTitle: "Scam Shield Ready",
@@ -20,11 +21,11 @@ export default function ScamShield() {
       domainAuthority: "Domain Authority (NIC / GOV check)",
       paymentDemands: "No Payment / UPI Demands",
       urgencyIndex: "Linguistic Urgency Index",
-      aiThreatTitle: "AI Threat Diagnostic:",
+      aiThreatTitle: "Offline pattern check:",
       threatFailMsg: "This message fails multiple government safety checks. Government welfare funds NEVER demand processing deposits or security transfers via UPI. Furthermore, the URL links lead to an unofficial server domain.",
       threatPassMsg: "No critical threat indicators matched. However, always ensure you only submit details to official websites ending in '.gov.in' or '.nic.in'.",
-      recentThreats: "RECENT THREAT ALERTS",
-      activeFraud: "Active Fraud Alerts",
+      recentThreats: "ILLUSTRATIVE EXAMPLES",
+      activeFraud: "Example fraud scenarios",
       threatAlert1Title: "Fake PM Kisan Aadhaar OTP Requests",
       threatAlert1Desc: "Scammers posing as Agriculture Department officials are calling to \"update records\" and stealing bank OTPs. Official PM Kisan never calls for OTPs.",
       threatAlert2Title: "Phishing Site: 'pm-awas-subsidy.in'",
@@ -41,7 +42,7 @@ export default function ScamShield() {
     hi: {
       scanMessagesTitle: "संदेश और लिंक स्कैन करें",
       scanMessagesDesc: "पैसे, ओटीपी मांगने वाले या नकली वेबसाइटों पर रीडायरेक्ट करने वाले संदेश पेस्ट करें।",
-      scanPlaceholder: "उदाहरण: 'बधाई हो! आपको पीएम योजना सहायता के लिए चुना गया है। ₹50,000 तुरंत प्राप्त करने के लिए यहां क्लिक करें: http://pm-yojana-claims.net/pay...'",
+      scanPlaceholder: "उदाहरण: 'बधाई हो! आपको पीएम योजना सहायता के लिए चुना गया है। ₹50,000 तुरंत प्राप्त करने के लिए यहां क्लिक करें: https://example.invalid/pay...'",
       scanBtn: "संदेश स्कैन करें",
       loadSampleBtn: "नकली संदेश का नमूना लोड करें",
       placeholderTitle: "स्कैम शील्ड तैयार है",
@@ -162,62 +163,18 @@ export default function ScamShield() {
 
   const f = localizedScam[lang] || localizedScam.en;
 
-  const sampleScam = "Urgently claim your PM Awas Yojana subsidy of Rs. 2,500 by paying a processing deposit via UPI to pm-awas-verify@upi immediately. Verify your card here: http://pm-awas-subsidy.in/claim";
+  const sampleScam = "Urgently claim your PM Awas Yojana subsidy of Rs. 2,500 by paying a processing deposit via UPI to a sample payment handle immediately. Verify your card here: https://example.invalid/claim";
 
   const handleLoadSample = () => {
     setText(sampleScam);
   };
 
-  const handleScan = async () => {
-    if (!text.trim()) {
-      alert(lang === 'en' ? "Please paste a suspicious message first." : "कृपया पहले एक संदिग्ध संदेश पेस्ट करें।");
-      return;
-    }
-
-    setReport({ loading: true });
-
+  const handleScan = () => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${API_URL}/api/ai/scam-scan`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text })
-      });
-      const data = await response.json();
-      
-      if (data.success) {
-        const { riskScore, category, reason, recommendation } = data.data;
-        
-        let verdictClass = 'color-success';
-        let fillClass = 'bg-success';
-        let localizedVerdict = t.safe || 'SAFE';
-
-        if (riskScore > 80) {
-          verdictClass = 'color-danger';
-          fillClass = 'bg-danger';
-          localizedVerdict = t.danger || 'DANGER';
-        } else if (riskScore > 40) {
-          verdictClass = 'color-warning';
-          fillClass = 'bg-warning';
-          localizedVerdict = t.warning || 'WARNING';
-        }
-
-        setReport({
-          riskScore,
-          category,
-          verdict: localizedVerdict,
-          verdictClass,
-          fillClass,
-          reason,
-          recommendation
-        });
-      } else {
-        alert("Failed to analyze message.");
-        setReport(null);
-      }
-    } catch (err) {
-      console.error(err);
-      alert("Error connecting to Scam Shield API.");
+      const result = inspectDemoMessage(text);
+      setReport({ ...result, verdict: result.indicators.length ? 'Review warning signs' : 'Unverified', verdictClass: 'color-warning' });
+    } catch {
+      alert('Enter a redacted sample message (1–5000 characters).');
       setReport(null);
     }
   };
@@ -234,12 +191,13 @@ export default function ScamShield() {
         {/* Left Input */}
         <div className="glass-card scam-analyzer-card">
           <h3>{f.scanMessagesTitle}</h3>
-          <p className="text-muted text-sm mb-4">{f.scanMessagesDesc}</p>
+          <p className="text-muted text-sm mb-4">Offline pattern check only. Remove personal information, account numbers, and OTPs before entering a sample.</p>
           
           <textarea 
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={f.scanPlaceholder}
+            maxLength={5000}
           />
           
           <div className="scam-actions">
@@ -260,30 +218,13 @@ export default function ScamShield() {
             <div className="scam-result-placeholder">
               <div className="spinner" style={{ margin: '0 auto 1rem' }}></div>
               <h3>Analyzing Threat...</h3>
-              <p className="text-muted text-sm">Gemini is inspecting the message for fraud indicators.</p>
+              <p className="text-muted text-sm">Checking local text patterns.</p>
             </div>
           ) : (
             <div className="diagnostic-report w-full">
-              <div className="safety-gauge-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                  <span className="safety-title">Danger Level</span>
-                  <div className={`safety-verdict ${report.verdictClass}`}>{report.verdict}</div>
-                </div>
-                <div style={{ 
-                  width: '100%', 
-                  height: '12px', 
-                  background: 'rgba(255,255,255,0.1)', 
-                  borderRadius: '6px',
-                  overflow: 'hidden'
-                }}>
-                  <div style={{ 
-                    width: `${report.riskScore}%`, 
-                    height: '100%', 
-                    background: report.verdictClass === 'danger' ? 'var(--danger)' : report.verdictClass === 'warning' ? 'var(--warning)' : 'var(--success)',
-                    transition: 'width 1s ease-out'
-                  }}></div>
-                </div>
-                <div className={`safety-percent ${report.verdictClass}`} style={{ textAlign: 'right', fontSize: '0.85rem' }}>{report.riskScore}% Risk</div>
+              <div className="safety-gauge-wrapper">
+                <h3 className="color-warning">{report.verdict}</h3>
+                <p>This is a local pattern check, not a fraud verdict or probability.</p>
               </div>
               <div className="metric-bars">
                 <div className="metric-row-item">
@@ -292,7 +233,7 @@ export default function ScamShield() {
               </div>
 
               <div className="report-hints">
-                <h4>AI Threat Diagnostic:</h4>
+                <h4>Offline pattern check:</h4>
                 <p className="text-xs text-secondary mt-1 mb-3">
                   {report.reason}
                 </p>
@@ -309,8 +250,8 @@ export default function ScamShield() {
       {/* Fraud alerts board */}
       <section className="section-container">
         <div className="section-header text-center">
-          <span className="section-tagline text-orange">RECENT THREAT ALERTS</span>
-          <h2 className="section-title">Active Fraud Alerts</h2>
+          <span className="section-tagline text-orange">ILLUSTRATIVE EXAMPLES</span>
+          <h2 className="section-title">Example fraud scenarios</h2>
         </div>
         <div className="scam-threats-grid">
           <div className="threat-card card-danger">

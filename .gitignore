@@ -25,3 +25,8 @@ dist-ssr
 *.sw?
 .vercel
 yojana-saathi-64832-firebase-adminsdk-fbsvc-a3ac308614.json
+
+# Environment and service-account secrets (templates are safe to track)
+.env.*
+!.env.example
+*firebase-adminsdk*.json

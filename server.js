@@ -1,142 +1,58 @@
 import express from 'express';
-import mongoose from 'mongoose';
-import cors from 'cors';
 import compression from 'compression';
-import 'dotenv/config';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-import { logger } from './utils/logger.js';
-import authRoutes from './routes/auth.js';
-import aiRoutes from './routes/ai.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildDemoRoadmap, inspectDemoMessage } from './src/utils/demoPlanner.js';
 
 const app = express();
-const port = process.env.PORT || 5000;
-
-app.use(cors());
+const root = path.dirname(fileURLToPath(import.meta.url));
+app.disable('x-powered-by');
 app.use(compression());
-app.use(express.json());
-
-// Request logging middleware
-app.use((req, res, next) => {
-  logger.info(`Incoming Request`, { method: req.method, url: req.originalUrl, ip: req.ip });
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   next();
 });
+app.get('/api/health', (_req, res) => res.json({ status: 'healthy', mode: 'offline-demo', authentication: false, providers: false }));
 
-// Verify essential environment variables (Warning only, so Render deploy doesn't fail)
-const requiredEnv = ['GEMINI_API_KEY', 'GNANI_API_KEY', 'MEM0_API_KEY', 'ALCHEMYST_API_KEY', 'MONGODB_URI'];
-const missingEnv = requiredEnv.filter(key => !process.env[key]);
-if (missingEnv.length > 0) {
-  logger.warn(`WARNING: Missing essential environment variables: ${missingEnv.join(', ')}. APIs may not function correctly.`);
-} else {
-  logger.info('Environment variables successfully verified.');
-}
+// Reject sensitive requests before parsing their bodies. Production authentication,
+// memory, identity verification and speech services need independent secure designs.
+app.use('/api/auth', (_req, res) => res.status(503).json({ success: false, message: 'Accounts and identity verification are disabled in this demo.' }));
+app.post(['/api/ai/stt', '/api/ai/tts'], (_req, res) => res.status(503).json({ success: false, message: 'Speech providers are disabled in this demo.' }));
 
-// MongoDB connection
-let mongoServer;
-const connectDB = async () => {
-  let dbUri = process.env.MONGODB_URI;
-  if (!dbUri || dbUri === 'memory') {
-    logger.info('No MONGODB_URI provided. Starting MongoMemoryServer fallback...');
-    try {
-      const { MongoMemoryServer } = await import('mongodb-memory-server');
-      mongoServer = await MongoMemoryServer.create();
-      dbUri = mongoServer.getUri();
-      logger.info(`MongoMemoryServer started at: ${dbUri}`);
-    } catch (err) {
-      logger.error('Failed to start MongoMemoryServer (likely missing in production). APIs requiring DB will fail.', err);
-      dbUri = null;
-    }
+app.use('/api/ai', express.json({ limit: '16kb' }));
+app.post('/api/ai/planner', (req, res) => {
+  // Never read household records or accept caller-chosen identities.
+  const { prompt, lang, state } = req.body ?? {};
+  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 2000) {
+    return res.status(400).json({ success: false, errors: [{ msg: 'Prompt is required (1–2000 characters).' }] });
   }
-
-  if (dbUri) {
-    try {
-      await mongoose.connect(dbUri, { serverSelectionTimeoutMS: 3000 });
-      logger.info('MongoDB connection established successfully');
-    } catch (err) {
-      logger.error('MongoDB connection error', err);
-    }
-  } else {
-    logger.warn('Running without MongoDB connection.');
-  }
-};
-connectDB();
-
-// Clean up MongoMemoryServer on disconnect
-mongoose.connection.on('disconnected', async () => {
-  if (mongoServer) {
-    try {
-      await mongoServer.stop();
-      if (process.env.NODE_ENV !== 'test') {
-        logger.info('MongoMemoryServer stopped successfully');
-      }
-    } catch (err) {
-      if (process.env.NODE_ENV !== 'test') {
-        logger.error('Failed to stop MongoMemoryServer', err);
-      }
-    }
-  }
+  return res.json({ success: true, reply: buildDemoRoadmap(prompt, lang, state) });
 });
-
-export const closeDB = async () => {
-  await mongoose.connection.close();
-  if (mongoServer) {
-    await mongoServer.stop();
+app.post('/api/ai/scam-scan', (req, res) => {
+  const { message } = req.body ?? {};
+  if (typeof message !== 'string' || !message.trim() || message.length > 5000) {
+    return res.status(400).json({ success: false, message: 'A redacted sample message (1–5000 characters) is required.' });
   }
-};
-
-// Health check route
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'healthy', timestamp: new Date().toISOString() });
+  return res.json({ success: true, data: inspectDemoMessage(message) });
 });
-
-// Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/ai', aiRoutes);
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+app.use('/api', (_req, res) => res.status(404).json({ success: false, message: 'API route not available.' }));
 
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, 'dist')));
-  app.use((req, res, next) => {
-    // Exclude /api routes from being caught by the static server routing
-    if (req.originalUrl.startsWith('/api')) {
-      return res.status(404).json({ success: false, message: 'API Route Not Found' });
-    }
-    if (req.method === 'GET') {
-      return res.sendFile(path.join(__dirname, 'dist', 'index.html'));
-    }
-    next();
-  });
+  app.use(express.static(path.join(root, 'dist')));
+  app.get(/.*/, (_req, res) => res.sendFile(path.join(root, 'dist', 'index.html')));
 }
 
-// Global Error Handling Middleware
-app.use((err, req, res, next) => {
-  logger.error('Unhandled API Error', err, { method: req.method, url: req.originalUrl });
-  res.status(500).json({
-    success: false,
-    message: 'Internal Server Error',
-    error: process.env.NODE_ENV === 'production' ? 'Server error occurred' : err.message
-  });
+// Never expose received content, URLs, provider messages or stack traces.
+app.use((err, _req, res, _next) => {
+  const status = err.type === 'entity.too.large' ? 413 : err.status === 400 ? 400 : 500;
+  res.status(status).json({ success: false, message: status === 413 ? 'Request too large.' : status === 400 ? 'Invalid request body.' : 'Server error.' });
 });
-
-// Process crash prevention
-process.on('uncaughtException', (err) => {
-  logger.error('CRITICAL: Uncaught Exception', err);
-  process.exit(1);
-});
-
-process.on('unhandledRejection', (reason, promise) => {
-  logger.error('CRITICAL: Unhandled Rejection', reason instanceof Error ? reason : new Error(String(reason)), { promise });
-  process.exit(1);
-});
-
-if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
-  app.listen(port, () => {
-    logger.info(`Server is running on port: ${port}`);
-  });
-}
 
 export default app;
 
+// Importing the app (Vercel or tests) must never open a socket.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 5000);
+  app.listen(port, '127.0.0.1', () => console.log(`Yojana Saathi offline demo listening on http://127.0.0.1:${port}`));
+}
