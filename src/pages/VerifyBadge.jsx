@@ -12,7 +12,8 @@ export default function VerifyBadge({ badgeId, onNavigate }) {
     setTimeout(() => {
       // In a real app, we'd fetch this from the backend by ID
       // For this demo, we'll try to find it in localStorage
-      const storedBadges = JSON.parse(localStorage.getItem('yojana_badges') || '[]');
+      let storedBadges = [];
+      try { const value = JSON.parse(localStorage.getItem('yojana_badges') || '[]'); if (Array.isArray(value)) storedBadges = value; } catch { /* treat invalid local records as missing */ }
       const foundBadge = storedBadges.find(b => b.id === badgeId);
       
       if (foundBadge) {
@@ -62,13 +63,13 @@ export default function VerifyBadge({ badgeId, onNavigate }) {
           <h2 style={{ color: 'var(--text-primary)', margin: 0, fontSize: '1.75rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
             <span style={{ color: 'var(--primary)' }}>Yojana</span> Saathi
           </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.5rem' }}>{t.publicVerifyDesc || "Public Achievement Verification"}</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.5rem' }}>Locally stored demo achievement — not an official credential</p>
         </div>
 
         {loading ? (
           <div style={{ padding: '3rem 0' }}>
             <Loader size={48} className="spin" style={{ color: 'var(--primary)', margin: '0 auto' }} />
-            <p style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>{t.verifyingBadge || "Verifying digital credentials..."}</p>
+            <p style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>Reading sample browser records…</p>
           </div>
         ) : badge ? (
           <div style={{ textAlign: 'left' }}>
@@ -87,7 +88,7 @@ export default function VerifyBadge({ badgeId, onNavigate }) {
               margin: '0 auto 2rem auto'
             }}>
               <ShieldCheck size={20} />
-              <span style={{ fontWeight: '600' }}>{t.badgeValid || "Authentic Achievement"}</span>
+              <span style={{ fontWeight: '600' }}>Local practice record (unverified)</span>
             </div>
 
             <div style={{ 
@@ -133,7 +134,7 @@ export default function VerifyBadge({ badgeId, onNavigate }) {
             }}>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
                 <ShieldCheck size={14} style={{ display: 'inline', marginRight: '4px', position: 'relative', top: '2px' }}/>
-                {t.privacyNotice || "This page verifies the achievement only. Personal information (Name, Aadhaar, Income) is protected and hidden for privacy."}
+                Records shown here are local demo data, not verified achievements or government evidence.
               </p>
             </div>
             

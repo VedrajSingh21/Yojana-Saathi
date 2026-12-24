@@ -97,13 +97,6 @@ export default function Family({ user, userBadges, onAddMember, onUploadDoc, onT
     setShowMemberForm(false);
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      onUploadDoc(file.name);
-    }
-  };
-
   const downloadPassportPDF = async () => {
     const input = document.getElementById('passport-card-capture');
     if (!input) return;
@@ -510,18 +503,13 @@ export default function Family({ user, userBadges, onAddMember, onUploadDoc, onT
                 </div>
               ))}
               
-              <div className="locker-card card-upload" onClick={() => document.getElementById('locker-upload-input').click()}>
+              <div className="locker-card card-upload" onClick={() => onUploadDoc('DEMO-document.pdf')}>
                 <div className="locker-icon"><Plus size={36} className="text-muted" /></div>
                 <div className="locker-details">
-                  <h4>{f.uploadNewDoc}</h4>
-                  <p className="text-sm text-muted">{f.uploadLimits}</p>
+                  <h4>Add fictional document</h4>
+                  <p className="text-sm text-muted">No file will be selected or uploaded</p>
                 </div>
-                <input 
-                  type="file" 
-                  id="locker-upload-input" 
-                  className="hidden" 
-                  onChange={handleFileChange}
-                />
+
               </div>
             </div>
           )}

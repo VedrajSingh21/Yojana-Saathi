@@ -1,0 +1,25 @@
+name: Offline demo CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+        env:
+          GEMINI_API_KEY: YOJANA_TEST_SENTINEL_SHOULD_NOT_BE_BUNDLED
+          VITE_GEMINI_API_KEY: YOJANA_TEST_SENTINEL_SHOULD_NOT_BE_BUNDLED
+          ALCHEMYST_API_KEY: YOJANA_TEST_SENTINEL_SHOULD_NOT_BE_BUNDLED
+          MEM0_API_KEY: YOJANA_TEST_SENTINEL_SHOULD_NOT_BE_BUNDLED
+      - run: node scripts/check-repo-safety.mjs

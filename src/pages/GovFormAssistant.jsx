@@ -9,10 +9,10 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
   const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [earnedBadge, setEarnedBadge] = useState(null);
   const [formState, setFormState] = useState({
-    aadhar: '',
-    pan: '',
-    income: '',
-    account: ''
+    aadhar: 'DEMO-ID',
+    pan: 'DEMO-PAN',
+    income: '150000',
+    account: 'DEMO-ACCOUNT'
   });
 
   const handleSubmit = (e) => {
@@ -22,7 +22,7 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
     const newBadge = {
       id: badgeId,
       schemeName: 'Pradhan Mantri Awas Yojana', // Using a default for the prototype
-      status: 'Completed',
+      status: 'Demo practice completed',
       date: new Date().toLocaleDateString(),
       icon: '🏠'
     };
@@ -52,7 +52,7 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
   };
 
   const handleAutofill = () => {
-    if (activeField === 'aadhar') setFormState({ ...formState, aadhar: 'XXXX-XXXX-1234' });
+    if (activeField === 'aadhar') setFormState({ ...formState, aadhar: 'DEMO-ID' });
     if (activeField === 'income') setFormState({ ...formState, income: user?.income?.toString() || '0' });
   };
 
@@ -69,7 +69,7 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #eee', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
             <div>
               <h2 style={{ color: '#2c3e50', margin: '0 0 0.5rem 0' }}>{t.nationalWelfarePortal || "National Welfare Portal"}</h2>
-              <p style={{ color: '#666', margin: 0, fontSize: '0.9rem' }}>{t.officialGovForm || "Official Government of India Application Form"}</p>
+              <p style={{ color: '#666', margin: 0, fontSize: '0.9rem' }}>Fictional application form — not a government service</p>
             </div>
             <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Emblem" style={{ height: '60px', opacity: 0.8 }} />
           </div>
@@ -84,14 +84,14 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
                 {t.prototypeNoticeTitle || "Prototype Demonstration"}
               </h4>
               <p style={{ margin: 0, color: '#3B82F6', fontSize: '0.85rem', lineHeight: '1.4' }}>
-                {t.prototypeNoticeDesc || "This is a simulated Government Application Form created for the hackathon demo. It demonstrates how Yojana Saathi's AI can understand government forms, guide users field-by-field, detect common mistakes, and auto-fill information using verified citizen data. The production version will integrate with official government portals and APIs wherever permitted."}
+                Fictional form ONLY. Do not enter a real Aadhaar, PAN, bank account or document. No application is submitted, and nothing is verified.
               </p>
             </div>
           </div>
 
           <div style={{ background: '#fff3cd', border: '1px solid #ffeeba', color: '#856404', padding: '1rem', borderRadius: '4px', marginBottom: '2rem', fontSize: '0.9rem', display: 'flex', gap: '12px' }}>
             <ShieldAlert size={20} style={{ flexShrink: 0 }} />
-            <span>{t.warningFalseInfo || "Warning: Providing false information is a punishable offense under the IT Act. Please ensure all details match your official documents."}</span>
+            <span>This simulated form has placeholder values only. Do not enter real identifiers or submit it to an official portal.</span>
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -102,7 +102,7 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
                 style={{ padding: '0.75rem', borderRadius: '4px', border: activeField === 'aadhar' ? '2px solid var(--primary)' : '1px solid #ccc', fontSize: '1rem', transition: 'all 0.2s', outline: 'none' }}
                 placeholder={t.enterAadhaar || "Enter 12 digit Aadhaar"}
                 value={formState.aadhar}
-                onChange={e => setFormState({...formState, aadhar: e.target.value})}
+                readOnly
                 onFocus={() => setActiveField('aadhar')}
               />
             </div>
@@ -114,7 +114,7 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
                 style={{ padding: '0.75rem', borderRadius: '4px', border: activeField === 'pan' ? '2px solid var(--primary)' : '1px solid #ccc', fontSize: '1rem', transition: 'all 0.2s', outline: 'none' }}
                 placeholder={t.enterPan || "Enter 10 character PAN"}
                 value={formState.pan}
-                onChange={e => setFormState({...formState, pan: e.target.value})}
+                readOnly
                 onFocus={() => setActiveField('pan')}
               />
             </div>
@@ -138,14 +138,14 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
                 style={{ padding: '0.75rem', borderRadius: '4px', border: activeField === 'account' ? '2px solid var(--primary)' : '1px solid #ccc', fontSize: '1rem', transition: 'all 0.2s', outline: 'none' }}
                 placeholder={t.enterAcc || "Enter Account Number"}
                 value={formState.account}
-                onChange={e => setFormState({...formState, account: e.target.value})}
+                readOnly
                 onFocus={() => setActiveField('account')}
               />
             </div>
 
             <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
-              <button type="button" onClick={() => setFormState({ aadhar: '', pan: '', income: '', account: '' })} style={{ padding: '0.75rem 2rem', background: '#ccc', color: '#333', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>{t.resetForm || "Reset"}</button>
-              <button type="submit" style={{ padding: '0.75rem 2rem', background: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>{t.submitApp || "Submit Application"}</button>
+              <button type="button" onClick={() => setFormState({ aadhar: 'DEMO-ID', pan: 'DEMO-PAN', income: '150000', account: 'DEMO-ACCOUNT' })} style={{ padding: '0.75rem 2rem', background: '#ccc', color: '#333', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>{t.resetForm || "Reset"}</button>
+              <button type="submit" style={{ padding: '0.75rem 2rem', background: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Complete fictional practice form</button>
             </div>
           </form>
         </div>

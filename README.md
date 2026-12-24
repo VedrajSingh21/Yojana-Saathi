@@ -1,16 +1,46 @@
-# React + Vite
+# Yojana Saathi
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An **unofficial, educational welfare-information prototype**. Explore a bundled catalog of seven Indian welfare schemes, compare entries, and use a local keyword-based roadmap. This version is intentionally a no-key demo, not an official government service, eligibility checker, fraud detector, or production citizen-data system.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requirements: Node.js 22.12+ and npm.
 
-## React Compiler
+```sh
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open the Vite URL shown in the terminal (normally http://localhost:5173). The Express demo API listens on loopback only at http://127.0.0.1:5000. To run a production-style static bundle:
 
-## Expanding the Oxlint configuration
+```sh
+npm run build
+NODE_ENV=production npm start
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Then open http://127.0.0.1:5000. On PowerShell set `$env:NODE_ENV = 'production'` before `npm start`. The browser planner and scam indicator checker run locally and need no backend. The optional API exposes the same deterministic logic. `PORT` may override the API port; no provider keys are required or used.
+
+## What actually works
+
+- Static multilingual scheme catalog and side-by-side comparison. The roadmap searches a small bundled catalog using English, Hindi, Tamil, Telugu and Bengali keywords and filters state entries by an explicit state. Its output consists of possible catalog leads and verification steps, not personalized eligibility or real-time official facts. Confirm all dates, entitlements and links independently on the relevant government website.
+- Offline scam-pattern review: credentials/payment/urgency/link patterns, without a numerical probability score, domain verification or a safe/unsafe guarantee.
+- A fictional household dashboard and form simulation. Do not enter, upload or paste real Aadhaar, PAN, bank details, OTPs, passwords, citizen documents, health information or other personal data. Demo forms are not submitted to government services. Planner chat history is in browser memory; preferences/sample badges may be saved locally.
+- Public demo API: `GET /api/health`, `POST /api/ai/planner` with a general `prompt` (1–2000 characters, optional `lang`, `state`), and `POST /api/ai/scam-scan` with a redacted `message` (1–5000 characters). API routes never connect to a database or provider, and never trust caller-provided account IDs. For privacy, use the browser's local workflows rather than submitting sensitive inputs to an API.
+
+## Security and scope
+
+Actual registration/login/recovery/OTP/identity verification, remote memory, paid AI and audio inference, and public provider diagnostic endpoints are disabled/removed. Previous legacy implementations were prototypes that did not provide adequate access control or privacy. They are not part of this release. No existing database or deployed account was accessed during preparation of this offline revision.
+
+**Owner action:** any previously exposed credentials must be treated as compromised; revoke/rotate them in the originating Alchemyst and Mem0 accounts, check access/usage and billing and remove stale deployment environment values. Removing the tracked environment file in this revision does not erase its contents from previous Git commits or existing copies. Do not reuse exposed keys or put new secrets in Git or `VITE_*` environment variables. No history rewrite has been performed.
+
+Before building a real-service version, implement a verified authentication/session flow, server-side authorization and isolated per-user data handling, explicit consent, least-privilege access, privacy-preserving logging, abuse/rate limits, secure credential storage, and verified provider/contracts and official catalog data. Keep fictional demo data separate. Public deployments must stay demo-only until those steps have been independently tested.
+
+## Validate
+
+```sh
+npm test
+npm run build
+node scripts/check-repo-safety.mjs
+```
+
+Tests verify real HTTP demo entry points, catalog matching, limited inputs, fail-closed identity/speech and diagnostic endpoints, and cautious scam indicators without invoking real providers or using personal information. CI performs a clean lockfile install, tests, build with synthetic credential sentinels and tracked environment checks. This is not a full security audit.

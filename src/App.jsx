@@ -23,7 +23,7 @@ import Achievements from './pages/Achievements';
 import VerifyBadge from './pages/VerifyBadge';
 
 function MainApp() {
-  const { lang, t } = useLanguage();
+  const { lang } = useLanguage();
   const [showSplash, setShowSplash] = useState(true);
   const [activeView, setActiveView] = useState(() => {
     if (typeof window === 'undefined') return 'home';
@@ -57,7 +57,7 @@ function MainApp() {
     try {
       const stored = localStorage.getItem('yojana_badges');
       return stored ? JSON.parse(stored) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   });
@@ -119,85 +119,7 @@ function MainApp() {
     }
   };
 
-  const handleLoginSuccess = (registeredData = null, saathiId = null) => {
-    if (registeredData && saathiId) {
-      // Check if it's the raw formData from Onboarding or the DB User object
-      const isFromDB = !!registeredData.fullName;
-      
-      const userName = isFromDB ? registeredData.fullName : (registeredData.personal?.name || 'User');
-      const userAge = isFromDB ? 0 : (parseInt(registeredData.personal?.age) || 0);
-      const userOccupation = isFromDB ? 'N/A' : (registeredData.personal?.occupation || 'N/A');
-      const userIncome = isFromDB ? (registeredData.household?.annualIncome || 0) : (parseInt(registeredData.personal?.income) || 0);
-      const userPhone = isFromDB ? registeredData.mobileNumber : (registeredData.personal?.phone || '9999999999');
-
-      let userRelation = "Head";
-      let headName = userName;
-
-      if (!isFromDB && registeredData.household?.isHead === 'No') {
-        userRelation = "Applicant";
-        headName = registeredData.household?.headName || "Head";
-      } else if (isFromDB && !registeredData.household?.isHead) {
-        userRelation = "Applicant";
-        headName = registeredData.household?.headName || "Head";
-      }
-
-      // Create dynamic user profile from registration data
-      const familyMembers = [];
-      
-      if (userRelation === "Applicant") {
-        familyMembers.push({ 
-          name: headName, 
-          relation: "Head", 
-          age: 0, occupation: 'N/A', income: 0, status: "Pending" 
-        });
-      }
-
-      familyMembers.push({ 
-        name: userName, 
-        relation: userRelation, 
-        age: userAge, 
-        occupation: userOccupation, 
-        income: userIncome, 
-        status: "Verified" 
-      });
-
-      if (registeredData.household && registeredData.household.members) {
-        registeredData.household.members.forEach(m => {
-          familyMembers.push({
-            name: m.name,
-            relation: m.relation || 'Member',
-            age: parseInt(m.age) || 0,
-            occupation: m.occupation || 'N/A',
-            income: parseInt(m.income) || 0,
-            status: "Pending"
-          });
-        });
-      }
-
-      setUser({
-        name: userRelation === "Applicant" ? headName : userName,
-        applicantName: userName,
-        relation: "Head",
-        age: userRelation === "Applicant" ? 0 : userAge,
-        occupation: userRelation === "Applicant" ? "N/A" : userOccupation,
-        income: userIncome,
-        saathiId: saathiId,
-        mobileNumber: userPhone,
-        family: familyMembers,
-        documents: [
-          { name: "Aadhaar Card", verified: true }
-        ],
-        events: [
-          { date: isFromDB && registeredData.createdAtIST ? registeredData.createdAtIST.split(',')[0] : new Date().toLocaleDateString('en-GB'), title: "Welfare Passport Created", desc: "Profile successfully registered." }
-        ]
-      });
-
-      setNotifications(prev => [
-        { id: Date.now(), title: "Welfare Passport Activated", text: `Welcome ${userName}! Your Saathi ID is ${saathiId}.`, time: "Just now", read: false },
-        ...prev
-      ]);
-      setCatalogCategory('recommended');
-    } else {
+  const handleLoginSuccess = () => {
       // Load default Ramesh Kumar demo profile matching standard specs
       setUser({
         name: "Ramesh Kumar",
@@ -205,8 +127,8 @@ function MainApp() {
         age: 42,
         occupation: "Farmer",
         income: 240000,
-        saathiId: "YS-9824",
-        mobileNumber: "9876543210",
+        saathiId: "DEMO-HOUSEHOLD",
+        mobileNumber: "Not collected",
         family: [
           { name: "Ramesh Kumar", relation: "Head", age: 42, occupation: "Farmer", income: 240000, status: "Verified" },
           { name: "Pooja Kumar", relation: "Spouse", age: 38, occupation: "Housewife", income: 0, status: "Verified" },
@@ -220,7 +142,7 @@ function MainApp() {
           { name: "Land Registry Copy", verified: true }
         ],
         events: [
-          { date: new Date().toLocaleDateString('en-GB'), title: "Welfare Passport Created", desc: "Initial registration approved by Gram Panchayat." },
+          { date: new Date().toLocaleDateString('en-GB'), title: "Welfare Passport Created", desc: "Fictional sample event; not a government record." },
           { date: new Date().toLocaleDateString('en-GB'), title: "PM Kisan Installment", desc: "₹2,000 received in registered bank account." },
           { date: "Jun 2026", title: "Amit joined College (Education)", desc: "Triggered recommendations for central post-matric higher education grants." },
           { date: "Mar 2026", title: "Applied for PM Awas (Housing)", desc: "Document checklist completed. Application registered with rural development office." },
@@ -230,11 +152,10 @@ function MainApp() {
       
       // Send notification
       setNotifications(prev => [
-        { id: Date.now(), title: "Welfare Passport Activated", text: "Welcome Ramesh Kumar! Your household details have been verified.", time: "Just now", read: false },
+        { id: Date.now(), title: "Welfare Passport Activated", text: "Fictional household opened. No identity verification took place.", time: "Just now", read: false },
         ...prev
       ]);
       setCatalogCategory('recommended');
-    }
   };
 
   const handleLogout = () => {
@@ -250,7 +171,7 @@ function MainApp() {
       family: [...prev.family, member]
     }));
     setNotifications(prev => [
-      { id: Date.now(), title: "Member Registry Update", text: `${member.name} has been added. Initializing verification APIs.`, time: "Just now", read: false },
+      { id: Date.now(), title: "Member Registry Update", text: `${member.name} has been added. Sample only; no verification performed.`, time: "Just now", read: false },
       ...prev
     ]);
   };
@@ -262,7 +183,7 @@ function MainApp() {
       documents: [...prev.documents, { name: docName.split('.')[0], verified: false }]
     }));
     setNotifications(prev => [
-      { id: Date.now(), title: "Locker File Uploaded", text: `"${docName}" uploaded securely. Verification is in progress.`, time: "Just now", read: false },
+      { id: Date.now(), title: "Locker File Uploaded", text: `"${docName}" added as a filename in this sample; no upload or verification.`, time: "Just now", read: false },
       ...prev
     ]);
   };
@@ -329,6 +250,7 @@ function MainApp() {
 
       {/* Main Container */}
       <main className={`main-content ${activeView === 'planner' ? 'main-content-planner' : ''}`}>
+        <div role="note" style={{ padding: "0.6rem 1rem", background: "#fff3cd", color: "#573b00", fontSize: "0.85rem", flexShrink: 0 }}>Unofficial offline prototype • Fictional data only • No account, identity or provider verification. Check current rules on official portals.</div>
         {activeView === 'home' && (
           <Home 
             onNavigate={handleNavigate}
@@ -383,8 +305,8 @@ function MainApp() {
         {activeView === 'onboarding' && (
           <Onboarding 
             onTriggerAuth={() => setIsAuthOpen(true)}
-            onComplete={(data, saathiId) => {
-              handleLoginSuccess(data, saathiId);
+            onComplete={() => {
+              handleLoginSuccess();
               handleNavigate('home');
             }} 
           />
@@ -413,7 +335,7 @@ function MainApp() {
           <OutlierDashboard />
         )}
 
-        {activeView === 'verify-badge' && <VerifyBadge />}
+        {activeView === 'verify-badge' && <VerifyBadge badgeId={window.location.hash.split('/')[1] || ''} onNavigate={handleNavigate} />}
       </main>
 
       {/* Bottom Sticky Footer */}

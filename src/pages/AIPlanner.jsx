@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Send, Sparkles, Mic, Plus, MessageSquare, Download, History, Users, Paperclip, Copy } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { convertWebmToWav } from '../utils/audioHelper';
+import { motion } from 'framer-motion';
+import { buildDemoRoadmap } from '../utils/demoPlanner.js';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { jsPDF } from 'jspdf';
@@ -26,54 +26,22 @@ function TypewriterMarkdown({ content, speed = 10, ...props }) {
   return <ReactMarkdown {...props}>{displayed}</ReactMarkdown>;
 }
 
-export default function AIPlanner({ initialPrompt, user }) {
-  const { lang, setLang, t, gnaniLang } = useLanguage();
+export default function AIPlanner({ initialPrompt }) {
+  const { lang, t } = useLanguage();
   const { stateLocation } = useLocationContext();
-  const [chat, setChat] = useState(() => {
-    try {
-      const saved = localStorage.getItem('planner_history');
-      const hist = saved ? JSON.parse(saved) : [];
-      if (hist.length > 0) return hist[0].chat;
-    } catch {}
-    return [{ id: 1, sender: 'system', text: "Hello! I am Yojana Saathi's AI Welfare Planner. Describe what your household needs or plans, or select one of the cards below, and I will generate a step-by-step Welfare Roadmap for you." }];
-  });
+  const welcome = lang === 'hi'
+    ? 'स्थानीय कैटलॉग डेमो में आपका स्वागत है। केवल सामान्य या काल्पनिक लक्ष्य लिखें। कोई निजी जानकारी साझा न करें।'
+    : 'Explore the offline catalog with a general or fictional goal. Do not enter personal details. Results are leads, not eligibility decisions.';
+  const [chat, setChat] = useState([{ id: 1, sender: 'system', text: welcome }]);
   const [input, setInput] = useState('');
-  const [typing, setTyping] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const [activeSession, setActiveSession] = useState('current');
-  
-  const [sessionId, setSessionId] = useState(() => {
-    try {
-      const saved = localStorage.getItem('planner_history');
-      const hist = saved ? JSON.parse(saved) : [];
-      if (hist.length > 0) return hist[0].id;
-    } catch {}
-    return Date.now();
-  });
-  const [history, setHistory] = useState(() => {
-    try {
-      const saved = localStorage.getItem('planner_history');
-      return saved ? JSON.parse(saved) : [];
-    } catch { return []; }
-  });
-
+  const [typing] = useState(false);
+  const [sessionId, setSessionId] = useState(Date.now);
+  const [history, setHistory] = useState([]);
   const messagesEndRef = useRef(null);
-  const mediaRecorder = useRef(null);
-  const audioChunks = useRef([]);
-  const API_URL = import.meta.env.VITE_API_URL || '';
 
   useEffect(() => {
-    // Translate the initial welcome message when language changes
-    setChat(prev => {
-      if (prev.length === 1 && prev[0].sender === 'system' && prev[0].id === 1) {
-        const baseMsgEn = user ? `Welcome ${user.name}! I have analyzed your profile and family structure. Describe what your household needs or plans, and I will generate a highly personalized Welfare Roadmap for you.` : "Hello! I am Yojana Saathi's AI Welfare Planner. Describe what your household needs or plans, or select one of the cards below, and I will generate a step-by-step Welfare Roadmap for you.";
-        const baseMsgHi = user ? `नमस्ते ${user.name}! मैंने आपकी प्रोफाइल और परिवार की संरचना का विश्लेषण किया है। अपनी आवश्यकताएं बताएं, और मैं आपके लिए एक व्यक्तिगत रोडमैप तैयार करूँगा।` : "नमस्ते! मैं योजना साथी का एआई कल्याण योजनाकार हूं। आपके परिवार को किस चीज़ की आवश्यकता है, इसका वर्णन करें या नीचे दिए गए कार्डों में से एक चुनें, और मैं आपके लिए एक रोडमैप तैयार करूँगा।";
-        return [{ id: 1, sender: 'system', text: lang === 'hi' ? baseMsgHi : baseMsgEn }];
-      }
-      return prev;
-    });
-  }, [lang, user]);
+    setChat(prev => prev.length === 1 ? [{ id: 1, sender: 'system', text: welcome }] : prev);
+  }, [welcome]);
 
   useEffect(() => {
     if (initialPrompt) {
@@ -86,7 +54,7 @@ export default function AIPlanner({ initialPrompt, user }) {
   const prevSessionId = useRef(sessionId);
   const prevChatLength = useRef(chat.length);
 
-  const scrollToBottom = (force = false) => {
+  const scrollToBottom = useCallback((force = false) => {
     if (!messagesEndRef.current) return;
 
     const container = messagesEndRef.current.parentElement;
@@ -97,7 +65,7 @@ export default function AIPlanner({ initialPrompt, user }) {
     if (force || isNearBottom || typing) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  };
+  }, [typing]);
 
   useEffect(() => {
     if (chat.length > 1) {
@@ -110,7 +78,6 @@ export default function AIPlanner({ initialPrompt, user }) {
         } else {
           newHistory.unshift({ id: sessionId, title, chat, timestamp: Date.now() });
         }
-        localStorage.setItem('planner_history', JSON.stringify(newHistory));
         return newHistory;
       });
     }
@@ -137,68 +104,17 @@ export default function AIPlanner({ initialPrompt, user }) {
     }
 
     prevChatLength.current = chat.length;
-  }, [chat, typing, sessionId]);
+  }, [chat, typing, sessionId, scrollToBottom]);
 
   const starters = [
-    { text: t.starter1 || 'I want to build my first house', icon: '🏠', desc: t.starter1Desc || 'AI will analyze PMAY and state housing subsidies.' },
-    { text: t.starter2 || 'My daughter needs a scholarship to study engineering', icon: '🎓', desc: t.starter2Desc || 'AI finds national higher education student waivers.' },
-    { text: t.starter3 || 'I want to start a dairy business in my village', icon: '🚜', desc: t.starter3Desc || 'AI maps mudra loans, dairy enterprise schemes.' },
-    { text: t.starter4 || 'My father is turning 60 this month and has no pension', icon: '👴', desc: t.starter4Desc || 'AI links pension funds and health insurance plans.' }
+    { text: t.starter1 || 'I want to build my first house', icon: '🏠', desc: 'Explore matching housing entries in the bundled catalog.' },
+    { text: t.starter2 || 'My daughter needs a scholarship to study engineering', icon: '🎓', desc: 'Explore matching scholarship entries.' },
+    { text: t.starter3 || 'I want to start a dairy business in my village', icon: '🚜', desc: 'Explore matching business entries.' },
+    { text: t.starter4 || 'My father is turning 60 this month and has no pension', icon: '👴', desc: 'Check whether the bundled catalog has a pension entry.' }
   ];
 
   const handleStarterClick = (starterText) => {
     handleSendPrompt(starterText);
-  };
-
-  const handleVoiceInput = async () => {
-    if (isListening) {
-      if (mediaRecorder.current) mediaRecorder.current.stop();
-      setIsListening(false);
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorder.current = new MediaRecorder(stream);
-      audioChunks.current = [];
-
-      mediaRecorder.current.ondataavailable = (event) => {
-        audioChunks.current.push(event.data);
-      };
-
-      mediaRecorder.current.onstop = async () => {
-        setIsListening(false);
-        const webmBlob = new Blob(audioChunks.current, { type: 'audio/webm' });
-        
-        try {
-          setIsTranscribing(true);
-          const trueWavBlob = await convertWebmToWav(webmBlob);
-          const formData = new FormData();
-          // Set the language from LanguageContext
-          formData.append('audio', trueWavBlob, 'audio.wav');
-          formData.append('language', gnaniLang);
-
-          const response = await fetch(`${API_URL}/api/ai/stt`, { method: 'POST', body: formData });
-          const data = await response.json();
-          if (data.success) {
-            setInput(prev => prev + (prev ? ' ' : '') + data.transcript);
-          } else {
-            alert('Speech to text failed: ' + data.message);
-          }
-        } catch (err) {
-          console.error(err);
-          alert('Error connecting to STT service.');
-        } finally {
-          setIsTranscribing(false);
-        }
-        stream.getTracks().forEach(track => track.stop());
-      };
-
-      mediaRecorder.current.start();
-      setIsListening(true);
-    } catch (err) {
-      console.error('Microphone access error:', err);
-      alert('Could not access microphone.');
-    }
   };
 
   const handleDownloadPDF = async () => {
@@ -215,7 +131,7 @@ export default function AIPlanner({ initialPrompt, user }) {
       pdf.text(t.roadmapTitle || 'Welfare Roadmap', 20, 20);
       pdf.setFontSize(12);
       pdf.setTextColor('#666666');
-      pdf.text(t.roadmapGenerated || 'Generated by Yojana Saathi AI', 20, 28);
+      pdf.text('Offline catalog demo - verify with official sources', 20, 28);
       pdf.save(`Welfare_Roadmap_${sessionId}.pdf`);
     } catch (err) {
       console.error('Failed to generate PDF', err);
@@ -223,72 +139,17 @@ export default function AIPlanner({ initialPrompt, user }) {
     }
   };
 
-  const handleSendPrompt = async (promptText) => {
+  const handleSendPrompt = (promptText) => {
     if (!promptText.trim()) return;
-
-    // Add user message
-    const userMsgId = Date.now();
-    setChat(prev => [...prev, { id: userMsgId, sender: 'user', text: promptText }]);
-    setInput('');
-    setTyping(true);
-
-    const requestBody = { prompt: promptText, user, lang, state: stateLocation || 'All States' };
-
     try {
-      const res = await fetch(`${API_URL}/api/ai/planner`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody)
-      });
-      
-      const data = await res.json();
-      setTyping(false);
-      
-      if (data.success) {
-        // Handle automatic language synchronization
-        if (data.reply?.detectedLang && data.reply.detectedLang !== lang) {
-          const validLangs = ['en', 'hi', 'ta', 'te', 'bn'];
-          if (validLangs.includes(data.reply.detectedLang)) {
-            setLang(data.reply.detectedLang);
-          }
-        }
-
-        let replyText = data.reply?.text || (typeof data.reply === 'object' && data.reply !== null
-          ? data.reply.text || JSON.stringify(data.reply, null, 2)
-          : data.reply);
-          
-        setChat(prev => [...prev, { 
-          id: Date.now(), 
-          sender: 'system', 
-          text: replyText
-        }]);
-
-        // Auto-play the response text via Gnani TTS
-        if (replyText) {
-          try {
-            const ttsRes = await fetch(`${API_URL}/api/ai/tts`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text: replyText, language: gnaniLang })
-            });
-            if (ttsRes.ok) {
-              const audioBlob = await ttsRes.blob();
-              const audioUrl = URL.createObjectURL(audioBlob);
-              const audio = new Audio(audioUrl);
-              audio.play().catch(e => console.error("Audio playback prevented:", e));
-            } else {
-              console.error("TTS returned error:", await ttsRes.text());
-            }
-          } catch (ttsErr) {
-            console.error("Failed to fetch TTS:", ttsErr);
-          }
-        }
-      } else {
-        setChat(prev => [...prev, { id: Date.now(), sender: 'system', text: "Error: " + (data.message || data.error) }]);
-      }
-    } catch (err) {
-      setTyping(false);
-      setChat(prev => [...prev, { id: Date.now(), sender: 'system', text: "Network error communicating with AI Planner." }]);
+      const reply = buildDemoRoadmap(promptText, lang, stateLocation || 'All States');
+      const id = Date.now();
+      setChat(prev => [...prev, { id: id + '-user', sender: 'user', text: promptText }, {
+        id: id + '-reply', sender: 'system', text: reply.text
+      }]);
+      setInput('');
+    } catch {
+      alert('Use a general goal of 1–2000 characters, without personal information.');
     }
   };
 
@@ -300,27 +161,6 @@ export default function AIPlanner({ initialPrompt, user }) {
 
 
 
-  const loadHistorySession = (sessionKey) => {
-    setActiveSession(sessionKey);
-    if (sessionKey === 'current') {
-      setChat([
-        { id: 1, sender: 'system', text: lang === 'hi' ? "नमस्ते! मैं योजना साथी का एआई कल्याण योजनाकार हूं। आपके परिवार को किस चीज़ की आवश्यकता है, इसका वर्णन करें या नीचे दिए गए कार्डों में से एक चुनें, और मैं आपके लिए एक रोडमैप तैयार करूँगा।" : "Hello! I am Yojana Saathi's AI Welfare Planner. Describe what your household needs or plans, or select one of the cards below, and I will generate a step-by-step Welfare Roadmap for you." }
-      ]);
-    } else if (sessionKey === 'education') {
-      setChat([
-        { id: 1, sender: 'system', text: "Hello! I am Yojana Saathi's AI Welfare Planner. Describe what your household needs or plans..." },
-        { id: 2, sender: 'user', text: "My daughter needs a scholarship to study engineering" },
-        { id: 3, sender: 'system', text: "### Engineering Scholarship Welfare Roadmap\n\nBased on your daughter's engineering goals, here are the top matching government programs:\n\n1. **Central Sector Scheme of Scholarship (CSSS)**\n   * **Benefit:** Up to ₹20,000 per year for degree courses.\n   * **Eligibility:** Above 80th percentile in Class 12, family income under ₹4.5L/year.\n   * **Key Documents:** Aadhaar, Class 12 Marksheet, Income Certificate.\n\n2. **AICTE Pragati Scholarship for Girls**\n   * **Benefit:** ₹50,000 per year for technical degree courses.\n   * **Eligibility:** Max 2 daughters per family, family income under ₹8L/year.\n   * **Key Documents:** Admission letter, Tuition fee receipt, Bank account details.\n\n### Document Preparation Steps:\n* **Step 1:** Apply for state Income Certificate immediately (takes 10-15 days).\n* **Step 2:** Ensure Aadhaar is linked to the student bank account (required for Direct Benefit Transfer).\n* **Step 3:** Register on the National Scholarship Portal (NSP) during July-September window." }
-      ]);
-    } else if (sessionKey === 'housing') {
-      setChat([
-        { id: 1, sender: 'system', text: "Hello! I am Yojana Saathi's AI Welfare Planner. Describe what your household needs or plans..." },
-        { id: 2, sender: 'user', text: "I want to build my first house" },
-        { id: 3, sender: 'system', text: "### Housing Subsidy (PMAY) Welfare Roadmap\n\nTo construct your first house, the primary program is the **Pradhan Mantri Awas Yojana (PMAY)**, supplemented by state matching grants:\n\n1. **PMAY - Gramin (Rural)**\n   * **Benefit:** ₹1.2 Lakhs subsidy in plains / ₹1.3 Lakhs in hilly areas, plus ₹18,000 MGNREGS labor wage component.\n   * **Eligibility:** Households without pucka houses, landless agricultural workers, or low-income categories.\n   * **Key Documents:** Domicile Certificate, Gram Sabha approval, Aadhaar.\n\n2. **PMAY - Urban (Credit Linked Subsidy Scheme)**\n   * **Benefit:** Up to ₹2.67 Lakhs interest subsidy on home loans.\n   * **Eligibility:** EWS (income < ₹3L/year) or LIG (income < ₹6L/year) without owning any other pucka house in India.\n   * **Key Documents:** Income proof, Non-owning self-declaration, Land registry deeds.\n\n### Application Roadmap:\n* **Step 1:** Submit eligibility check to local Gram Panchayat/Urban Local Body office.\n* **Step 2:** File an application on the PMAY portal with your Aadhaar and bank details.\n* **Step 3:** Receive first geotagging inspection step before disbursement." }
-      ]);
-    }
-  };
-
   return (
     <div className="view-section planner-view-section animate-fade-in" style={{ padding: 0, margin: 0, maxWidth: '100%', minHeight: 0 }}>
       <div className="gpt-layout-container">
@@ -329,8 +169,7 @@ export default function AIPlanner({ initialPrompt, user }) {
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="btn btn-primary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.85rem', borderRadius: '12px' }} onClick={() => {
             const nextSessionId = Date.now();
             setSessionId(nextSessionId);
-            setActiveSession('current');
-            setChat([{ id: 1, sender: 'system', text: t.plannerSubtitle || "Hello! I am Yojana Saathi's AI Welfare Planner. Describe what your household needs or plans, or select one of the cards below, and I will generate a step-by-step Welfare Roadmap for you." }]);
+            setChat([{ id: 1, sender: 'system', text: welcome }]);
           }}>
             <Plus size={18} /> {t.newSession || "New Planning Session"}
           </motion.button>
@@ -350,7 +189,6 @@ export default function AIPlanner({ initialPrompt, user }) {
                   className={`gpt-sidebar-btn ${h.id === sessionId ? 'active' : ''}`}
                   onClick={() => {
                     setSessionId(h.id);
-                    setActiveSession(h.id);
                     setChat(h.chat);
                   }}
                 >
@@ -392,7 +230,7 @@ export default function AIPlanner({ initialPrompt, user }) {
                           speed={5}
                           remarkPlugins={[remarkGfm]}
                           components={{
-                            a: ({node, ...props}) => {
+                            a: ({node: _node, ...props}) => {
                               const isApply = props.children && String(props.children).toLowerCase().includes('apply');
                               const isLearn = props.children && String(props.children).toLowerCase().includes('learn');
                               
@@ -451,7 +289,7 @@ export default function AIPlanner({ initialPrompt, user }) {
                             import('jspdf').then(({ jsPDF }) => {
                               const pdf = new jsPDF();
                               pdf.setFontSize(14);
-                              pdf.text('AI Welfare Planner Roadmap', 10, 10);
+                              pdf.text('Offline Welfare Catalog Roadmap', 10, 10);
                               pdf.setFontSize(10);
                               
                               const splitText = pdf.splitTextToSize(msg.text.replace(/[*#]/g, ''), 190);
@@ -481,9 +319,9 @@ export default function AIPlanner({ initialPrompt, user }) {
                   </motion.div>
                   {index === 0 && chat.length <= 1 && (
                     <div className="planner-hero" style={{ marginTop: '2rem' }}>
-                      <div className="planner-hero-badge">{t.plannerBadge || "AI Welfare Planner"}</div>
+                      <div className="planner-hero-badge">Offline catalog</div>
                       <h2>{t.plannerTitle || "Plan your next welfare step with confidence"}</h2>
-                      <p>{t.plannerSubtitle || "Describe your household goal or pick a starter prompt to generate a tailored roadmap."}</p>
+                      <p>Pick a sample goal; no account, microphone, or provider calls are used.</p>
                       <div className="planner-starters">
                         {starters.map((starter) => (
                           <button key={starter.text} type="button" className="starter-card-inline" onClick={() => handleStarterClick(starter.text)}>
@@ -523,14 +361,13 @@ export default function AIPlanner({ initialPrompt, user }) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyPress}
-                placeholder={isListening ? "🔴 Recording... Click mic to stop" : isTranscribing ? "⏳ Transcribing audio..." : (t.askPlaceholder || "Ask AI: e.g. 'I want to open a small shop...'")}
-                disabled={isListening || isTranscribing}
+                placeholder="Example: a small shop (no personal details)"
+                maxLength={2000}
                 style={{ flex: 1, padding: '0 1.5rem', borderRadius: '28px', border: '1px solid var(--border-color)', background: 'var(--bg-darkest)', fontSize: '1.05rem', outline: 'none', color: 'var(--text-primary)' }}
               />
               <button 
-                className={`btn ${isListening ? 'btn-primary' : 'btn-outline'}`} 
-                onClick={handleVoiceInput}
-                style={{ width: '50px', height: '50px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0, animation: isListening ? 'pulse 1.5s infinite' : 'none' }}
+                className="btn btn-outline" disabled title="Voice service disabled in the offline demo"
+                style={{ width: '50px', height: '50px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}
               >
                 <Mic size={22} />
               </button>
