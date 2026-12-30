@@ -16,6 +16,7 @@ export default function SplashLoader({ onComplete }) {
     return () => clearTimeout(timer);
   }, [onComplete]);
 
+  if (shouldReduceMotion) return null;
   return (
     <AnimatePresence>
       {isVisible && (
@@ -59,7 +60,7 @@ export default function SplashLoader({ onComplete }) {
               transition={{ delay: 0.3, duration: 0.8, ease: "easeOut" }}
             >
               <h1 className="splash-title">Yojana Saathi</h1>
-              <p className="splash-subtitle">India's AI Welfare OS</p>
+              <p className="splash-subtitle">Unofficial welfare planner</p>
             </motion.div>
             
             <div className="splash-loading-bar-container">

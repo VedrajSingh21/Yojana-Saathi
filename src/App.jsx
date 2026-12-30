@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useReducer } from 'react';
+import React, { useState, useEffect, useReducer, useRef } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
@@ -29,8 +29,15 @@ function MainApp() {
   const { lang } = useLanguage();
   const [showSplash, setShowSplash] = useState(true);
   const initialRoute = parseDemoRoute(typeof window === 'undefined' ? '' : window.location.hash);
+  const mainRef = useRef(null);
+  const previousView = useRef(null);
   const [activeView, setActiveView] = useState(initialRoute.view);
   const [detailSchemeId, setDetailSchemeId] = useState(initialRoute.schemeId);
+  useEffect(() => {
+    const key = activeView + '/' + (detailSchemeId || '');
+    if (previousView.current && previousView.current !== key) mainRef.current?.focus({ preventScroll: true });
+    previousView.current = key;
+  }, [activeView, detailSchemeId]);
   const [plannerPrompt, setPlannerPrompt] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('all');
 
@@ -209,6 +216,7 @@ function MainApp() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content" onClick={e => { e.preventDefault(); mainRef.current?.focus(); }}>Skip to main content</a>
       {showSplash && <SplashLoader onComplete={() => setShowSplash(false)} />}
       
       {/* Background Glowing Ambient Orbs */}
@@ -238,7 +246,7 @@ function MainApp() {
       )}
 
       {/* Main Container */}
-      <main className={`main-content ${activeView === 'planner' ? 'main-content-planner' : ''}`}>
+      <main id="main-content" ref={mainRef} tabIndex={-1} className={`main-content ${activeView === 'planner' ? 'main-content-planner' : ''}`}>
         <div role="note" style={{ padding: "0.6rem 1rem", background: "#fff3cd", color: "#573b00", fontSize: "0.85rem", flexShrink: 0 }}>Unofficial offline prototype • Fictional data only • No account, identity or provider verification. Check current rules on official portals.</div>
         {activeView === 'home' && (
           <Home 

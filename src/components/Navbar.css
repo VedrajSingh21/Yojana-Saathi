@@ -501,3 +501,7 @@
     width: 100%;
   }
 }
+.lux-native-select { gap: .35rem; padding-inline: .5rem; }
+.lux-native-select select { max-width: 9rem; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lux-dropdown-item { text-align: left; }
+button.lux-dropdown-item { width: 100%; background: transparent; border: 0; font: inherit; cursor: pointer; }

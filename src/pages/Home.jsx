@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowRight, Sparkles, ChevronRight, Landmark, Brain, IdCard } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 import { useLanguage } from '../context/LanguageContext';
 import { workspaceCopy } from '../data/workspaceCopy';
@@ -8,6 +8,9 @@ import { SCHEMES_DB } from '../data/schemes';
 
 export default function Home({ onNavigate }) {
   const { lang, t } = useLanguage();
+  const reduceMotion = useReducedMotion();
+  const video = useRef(null);
+  const [playing, setPlaying] = useState(false);
 
   const milestones = [
     { id: 'child', icon: '👶', title: t.milestoneChild || 'Child Born', desc: t.milestoneChildDesc || 'Maternity relief, baby supplies, nutritional support.', cat: 'Women', color: 'bg-soft-blue' },
@@ -52,7 +55,7 @@ export default function Home({ onNavigate }) {
       {/* Hero Section */}
       <section className="hero-section hero-carousel">
         <video 
-          autoPlay 
+          ref={video} autoPlay={!reduceMotion} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-hidden="true"
           loop 
           muted 
           playsInline 
@@ -63,6 +66,7 @@ export default function Home({ onNavigate }) {
         </video>
         
         <div className="hero-carousel-overlay"></div>
+        <button className="hero-motion-toggle btn btn-outline" type="button" onClick={() => { if (playing) video.current?.pause(); else video.current?.play().catch(() => setPlaying(false)); }}>{playing ? "Pause background motion" : "Play background motion"}</button>
  
         <div className="hero-content hero-carousel-content">
           <motion.div 

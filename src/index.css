@@ -3954,3 +3954,27 @@ input, textarea, select {
 .action-preview-list { margin: 1rem 0; padding-inline-start: 1.5rem; }
 .action-preview-list li { padding-block: .35rem; }
 .action-empty { margin-top: 1rem; }
+
+/* Keyboard and small-screen route accessibility. */
+.skip-link { position: fixed; z-index: 100000; top: .5rem; left: .5rem; background: #fff; color: #172d2a; padding: .65rem 1rem; border-radius: .4rem; transform: translateY(-200%); }
+.skip-link:focus { transform: translateY(0); }
+:where(button, a[href], input, select, textarea, [tabindex]):focus-visible { outline: 3px solid #08738b !important; outline-offset: 3px !important; }
+main[tabindex="-1"]:focus { outline: none !important; }
+.hero-motion-toggle { position: absolute; right: 1rem; top: 1rem; z-index: 5; font-size: .85rem; background: #fff; color: #172d2a; }
+button.suggestion-tag { font-family: inherit; }
+.planner-accessible-panel { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+.planner-accessible-header { padding: .85rem 1rem; flex-shrink: 0; border-bottom: 1px solid var(--border-color); }
+.planner-accessible-header h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+.planner-accessible-header p { font-size: .85rem; margin: 0; }
+.planner-accessible-header .action-controls { margin-top: .4rem; }
+.planner-accessible-header .btn { padding: .45rem .65rem; font-size: .8rem; min-height: 36px; }
+.planner-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.planner-accessible-form { flex-shrink: 0; padding: .65rem 1rem; }
+.planner-accessible-form label { font-size: .85rem; display: block; margin-bottom: .3rem; }
+.planner-accessible-form .chat-input-bar-inner { width: 100%; display: flex; gap: .5rem; }
+.planner-accessible-form input { flex: 1; min-width: 0; border: 1px solid var(--border-color); border-radius: 1rem; padding: .5rem .8rem; color: var(--text-primary); background: var(--bg-card); }
+.planner-accessible-form .btn { width: 44px; height: 44px; flex-shrink: 0; padding: 0; }
+@media (max-width: 390px) { .planner-accessible-header { padding: .5rem; } .planner-accessible-header h1 { font-size: 1.1rem; } .planner-accessible-header .btn { font-size: .75rem; } .planner-accessible-form { padding: .5rem; } .hero-motion-toggle { top: .5rem; right: .5rem; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+.footer-real-links { display: flex; flex-direction: column; list-style: none; padding: 0; margin: 1rem 0; gap: .75rem; }
+.footer-real-links a { text-decoration: underline; }

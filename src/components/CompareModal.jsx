@@ -1,10 +1,12 @@
 import { WELFARE_SOURCES, translated } from '../data/welfareSources';
 import { workspaceCopy } from '../data/workspaceCopy';
 import React from 'react';
+import useDialogFocus from '../utils/useDialogFocus';
 import { X, Scale, Sparkles } from 'lucide-react';
 import { SCHEMES_DB } from '../data/schemes';
 
 export default function CompareModal({ isOpen, onClose, compareList, onNavigateToPlanner, lang }) {
+  const dialog = useDialogFocus(isOpen, onClose);
   if (!isOpen) return null;
 
   const selectedSchemes = compareList.map(id => SCHEMES_DB.find(s => s.id === id)).filter(Boolean);
@@ -38,10 +40,10 @@ export default function CompareModal({ isOpen, onClose, compareList, onNavigateT
 
   return (
     <div className="modal-overlay active" onClick={onClose}>
-      <div className="modal-dialog modal-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-dialog modal-xl" role="dialog" aria-modal="true" aria-label="Scheme comparison" ref={dialog} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2><Scale size={20} className="text-gold" style={{ display: 'inline', marginRight: '8px' }} /> {titleMap[lang] || titleMap.en}</h2>
-          <button className="close-modal" onClick={onClose}><X size={20} /></button>
+          <button className="close-modal" aria-label="Close comparison" onClick={onClose}><X size={20} /></button>
         </div>
         <div className="modal-body">
           {/* AI Advisor Card */}
