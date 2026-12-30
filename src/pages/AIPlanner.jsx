@@ -1,409 +1,87 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Send, Sparkles, Mic, Plus, MessageSquare, Download, History, Users, Paperclip, Copy } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { buildDemoRoadmap } from '../utils/demoPlanner.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, Send, Sparkles, Trash2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { buildDemoRoadmap } from '../utils/demoPlanner.js';
+import { triggerLocalDownload } from '../utils/downloadHelper';
 import { useLanguage } from '../context/LanguageContext';
 import { useLocationContext } from '../context/LocationContext';
 
-function TypewriterMarkdown({ content, speed = 10, ...props }) {
-  const [displayed, setDisplayed] = useState('');
-  useEffect(() => {
-    let i = 0;
-    setDisplayed('');
-    if (!content) return;
-    const timer = setInterval(() => {
-      i++;
-      setDisplayed(content.slice(0, i));
-      if (i >= content.length) clearInterval(timer);
-    }, speed);
-    return () => clearInterval(timer);
-  }, [content, speed]);
-  
-  return <ReactMarkdown {...props}>{displayed}</ReactMarkdown>;
-}
+const copy = {
+  en: ['Offline planner', 'Explore a general topic only. Do not enter names, IDs, bank details or documents. Suggestions are catalog leads, not an eligibility decision.', 'General topic (no personal details)', 'Find catalog leads', 'Clear conversation', 'Download responses (.txt)', 'Clear this conversation and its draft?', 'Enter a topic of 1–2000 characters.', ['Housing', 'Scholarship', 'Business', 'Pension']],
+  hi: ['ऑफ़लाइन योजनाकार', 'केवल सामान्य विषय लिखें। नाम, पहचान संख्या, बैंक विवरण या दस्तावेज़ न दें। सुझाव कैटलॉग के विकल्प हैं, पात्रता का निर्णय नहीं।', 'सामान्य विषय (निजी जानकारी नहीं)', 'कैटलॉग विकल्प खोजें', 'बातचीत साफ करें', 'उत्तर डाउनलोड करें (.txt)', 'बातचीत और मसौदा हटाएँ?', '1–2000 अक्षरों का विषय लिखें।', ['आवास', 'छात्रवृत्ति', 'व्यवसाय', 'पेंशन']],
+  ta: ['உள்ளூர் திட்டமிடல்', 'பொதுவான தலைப்பைப் பயன்படுத்தவும். பெயர், அடையாள எண், வங்கி விவரம் அல்லது ஆவணம் வேண்டாம். இவை பட்டியல் வழிகள், தகுதி முடிவு அல்ல.', 'பொதுவான தலைப்பு', 'பட்டியலில் தேடு', 'உரையாடலை அழி', 'பதில்களைப் பதிவிறக்கு (.txt)', 'உரையாடல் மற்றும் வரைவை அழிக்கவா?', '1–2000 எழுத்துகளில் தலைப்பிடவும்.', ['வீடு', 'கல்வி', 'வணிகம்', 'ஓய்வூதியம்']],
+  te: ['స్థానిక ప్రణాళిక', 'సాధారణ అంశాన్ని మాత్రమే నమోదు చేయండి. పేరు, ID, బ్యాంక్ వివరాలు లేదా పత్రాలు వద్దు. సూచనలు కేటలాగ్ మార్గాలు మాత్రమే, అర్హత నిర్ణయం కాదు.', 'సాధారణ అంశం', 'కేటలాగ్‌లో వెతకండి', 'సంభాషణ తొలగించు', 'సమాధానాలు డౌన్‌లోడ్ (.txt)', 'సంభాషణ మరియు డ్రాఫ్ట్ తొలగించాలా?', '1–2000 అక్షరాల అంశాన్ని నమోదు చేయండి.', ['గృహ', 'విద్యార్థి', 'వ్యాపార', 'పెన్షన్']],
+  bn: ['স্থানীয় পরিকল্পনা', 'শুধু সাধারণ বিষয় লিখুন। নাম, আইডি, ব্যাংক তথ্য বা নথি নয়। পরামর্শগুলি ক্যাটালগের পথ, যোগ্যতার সিদ্ধান্ত নয়।', 'সাধারণ বিষয়', 'ক্যাটালগে খুঁজুন', 'কথোপকথন মুছুন', 'উত্তর ডাউনলোড (.txt)', 'কথোপকথন ও খসড়া মুছবেন?', '১–২০০০ অক্ষরে বিষয় লিখুন।', ['আবাসন', 'বৃত্তি', 'ব্যবসা', 'পেনশন']],
+};
 
 export default function AIPlanner({ initialPrompt }) {
-  const { lang, t } = useLanguage();
+  const { lang } = useLanguage();
   const { stateLocation } = useLocationContext();
-  const welcome = lang === 'hi'
-    ? 'स्थानीय कैटलॉग डेमो में आपका स्वागत है। केवल सामान्य या काल्पनिक लक्ष्य लिखें। कोई निजी जानकारी साझा न करें।'
-    : 'Explore the offline catalog with a general or fictional goal. Do not enter personal details. Results are leads, not eligibility decisions.';
-  const [chat, setChat] = useState([{ id: 1, sender: 'system', text: welcome }]);
+  const [title, notice, inputLabel, sendLabel, clearLabel, exportLabel, confirm, invalid, topics] = copy[lang] || copy.en;
+  const [chat, setChat] = useState([]);
   const [input, setInput] = useState('');
-  const [typing] = useState(false);
-  const [sessionId, setSessionId] = useState(Date.now);
-  const [history, setHistory] = useState([]);
-  const messagesEndRef = useRef(null);
-
+  const [error, setError] = useState('');
+  const field = useRef(null);
+  const end = useRef(null);
+  const lastPrompt = useRef('');
+  const sequence = useRef(0);
+  const submit = prompt => {
+    try {
+      const reply = buildDemoRoadmap(prompt, lang, stateLocation || 'All States');
+      setChat(prev => [...prev, { id: ++sequence.current, prompt, response: reply.text }]);
+      setInput('');
+      setError('');
+    } catch { setError(invalid); }
+  };
   useEffect(() => {
-    setChat(prev => prev.length === 1 ? [{ id: 1, sender: 'system', text: welcome }] : prev);
-  }, [welcome]);
-
-  useEffect(() => {
-    if (initialPrompt) {
-      handleSendPrompt(initialPrompt);
+    if (initialPrompt && initialPrompt !== lastPrompt.current) {
+      lastPrompt.current = initialPrompt;
+      submit(initialPrompt);
     }
+    // Only new explicit route-supplied prompts trigger a search.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPrompt]);
-
-  const isInitialMount = useRef(true);
-  const prevSessionId = useRef(sessionId);
-  const prevChatLength = useRef(chat.length);
-
-  const scrollToBottom = useCallback((force = false) => {
-    if (!messagesEndRef.current) return;
-
-    const container = messagesEndRef.current.parentElement;
-    if (!container) return;
-
-    const isNearBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 60;
-    
-    if (force || isNearBottom || typing) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [typing]);
-
-  useEffect(() => {
-    if (chat.length > 1) {
-      setHistory(prev => {
-        const existingIdx = prev.findIndex(h => h.id === sessionId);
-        const newHistory = [...prev];
-        const title = chat[1]?.text.slice(0, 30) + '...' || 'New Session';
-        if (existingIdx >= 0) {
-          newHistory[existingIdx] = { id: sessionId, title, chat, timestamp: Date.now() };
-        } else {
-          newHistory.unshift({ id: sessionId, title, chat, timestamp: Date.now() });
-        }
-        return newHistory;
-      });
-    }
-  }, [chat, sessionId]);
-
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      prevSessionId.current = sessionId;
-      prevChatLength.current = chat.length;
-      return;
-    }
-
-    if (sessionId !== prevSessionId.current) {
-      prevSessionId.current = sessionId;
-      prevChatLength.current = chat.length;
-      return;
-    }
-
-    if (chat.length > prevChatLength.current) {
-      scrollToBottom(true);
-    } else {
-      scrollToBottom();
-    }
-
-    prevChatLength.current = chat.length;
-  }, [chat, typing, sessionId, scrollToBottom]);
-
-  const starters = [
-    { text: t.starter1 || 'I want to build my first house', icon: '🏠', desc: 'Explore matching housing entries in the bundled catalog.' },
-    { text: t.starter2 || 'My daughter needs a scholarship to study engineering', icon: '🎓', desc: 'Explore matching scholarship entries.' },
-    { text: t.starter3 || 'I want to start a dairy business in my village', icon: '🚜', desc: 'Explore matching business entries.' },
-    { text: t.starter4 || 'My father is turning 60 this month and has no pension', icon: '👴', desc: 'Check whether the bundled catalog has a pension entry.' }
-  ];
-
-  const handleStarterClick = (starterText) => {
-    handleSendPrompt(starterText);
-  };
-
-  const handleDownloadPDF = async () => {
-    const input = document.querySelector('.chat-messages');
-    if (!input) return;
-    try {
-      const canvas = await html2canvas(input, { scale: 2, useCORS: true });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-      
-      pdf.addImage(imgData, 'PNG', 0, 10, pdfWidth, pdfHeight);
-      pdf.text(t.roadmapTitle || 'Welfare Roadmap', 20, 20);
-      pdf.setFontSize(12);
-      pdf.setTextColor('#666666');
-      pdf.text('Offline catalog demo - verify with official sources', 20, 28);
-      pdf.save(`Welfare_Roadmap_${sessionId}.pdf`);
-    } catch (err) {
-      console.error('Failed to generate PDF', err);
-      alert('Error generating PDF.');
-    }
-  };
-
-  const handleSendPrompt = (promptText) => {
-    if (!promptText.trim()) return;
-    try {
-      const reply = buildDemoRoadmap(promptText, lang, stateLocation || 'All States');
-      const id = Date.now();
-      setChat(prev => [...prev, { id: id + '-user', sender: 'user', text: promptText }, {
-        id: id + '-reply', sender: 'system', text: reply.text
-      }]);
-      setInput('');
-    } catch {
-      alert('Use a general goal of 1–2000 characters, without personal information.');
-    }
-  };
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      handleSendPrompt(input);
-    }
-  };
-
-
-
-  return (
-    <div className="view-section planner-view-section animate-fade-in" style={{ padding: 0, margin: 0, maxWidth: '100%', minHeight: 0 }}>
-      <div className="gpt-layout-container">
-        {/* Left Sidebar */}
-        <div className="gpt-sidebar glass-card" style={{ padding: '1.25rem' }}>
-          <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="btn btn-primary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.85rem', borderRadius: '12px' }} onClick={() => {
-            const nextSessionId = Date.now();
-            setSessionId(nextSessionId);
-            setChat([{ id: 1, sender: 'system', text: welcome }]);
-          }}>
-            <Plus size={18} /> {t.newSession || "New Planning Session"}
-          </motion.button>
-          
-          <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', paddingLeft: '0.5rem', marginBottom: '0.25rem' }}>{t.history || "History"}</span>
-            {history.length === 0 ? (
-              <div style={{ padding: '1.5rem 1rem', textAlign: 'center', background: 'rgba(0,0,0,0.02)', borderRadius: '12px', border: '1px dashed var(--border-color)', margin: '0.5rem 0' }}>
-                <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>📂</div>
-                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{t.noConversations || "No conversations yet"}</div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t.startFirstSession || "Start your first AI planning session."}</div>
-              </div>
-            ) : (
-              history.map(h => (
-                <button 
-                  key={h.id} 
-                  className={`gpt-sidebar-btn ${h.id === sessionId ? 'active' : ''}`}
-                  onClick={() => {
-                    setSessionId(h.id);
-                    setChat(h.chat);
-                  }}
-                >
-                  <MessageSquare size={16} /> {h.title}
-                </button>
-              ))
-            )}
+  useEffect(() => { if (chat.length) end.current?.scrollIntoView({ block: 'nearest' }); }, [chat]);
+  return <section className="view-section planner-view-section">
+    <div className="gpt-layout-container">
+      <div className="gpt-main-chat glass-card planner-accessible-panel">
+        <header className="planner-accessible-header">
+          <h1>{title}</h1>
+          <p id="planner-privacy">{notice}</p>
+          <div className="action-controls">
+            <button type="button" className="btn btn-outline" disabled={!chat.length && !input} onClick={() => {
+              if (window.confirm(confirm)) { setChat([]); setInput(''); setError(''); field.current?.focus(); }
+            }}><Trash2 size={16} aria-hidden="true" /> {clearLabel}</button>
+            <button type="button" className="btn btn-outline" disabled={!chat.length} onClick={() =>
+              triggerLocalDownload('yojana-planner-responses.txt', notice + '\n\n' + chat.map(item => item.response).join('\n\n'))}><Download size={16} aria-hidden="true" /> {exportLabel}</button>
           </div>
-
-          <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', paddingLeft: '0.5rem', marginBottom: '0.25rem' }}>{t.assets || "Assets"}</span>
-            <button className="action-btn-vertical" onClick={handleDownloadPDF}>
-              <Download size={24} /> 
-              <span>{t.downloadPdf || "Download Roadmap PDF"}</span>
-            </button>
-            <button className="gpt-sidebar-btn" onClick={() => window.location.hash = 'family'}><History size={16} /> {t.welfareHistory || "Welfare History"}</button>
-            <button className="gpt-sidebar-btn" onClick={() => window.location.hash = 'family'}><Users size={16} /> {t.familyProfiles || "Family Profiles"}</button>
-          </div>
-        </div>
-
-        {/* Main Chat Area */}
-        <div className="gpt-main-chat glass-card" style={{ padding: 0, display: 'flex', flexDirection: 'column' }}>
-          <div className="chat-messages" role="log" aria-live="polite" style={{ flex: 1, overflowY: 'auto' }}>
-              {chat.map((msg, index) => (
-                <React.Fragment key={msg.id}>
-                  <motion.div 
-                    initial={index > 0 ? { opacity: 0, y: 15 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, ease: "easeOut" }}
-                    className={`message ${msg.sender === 'user' ? 'user-message' : 'system-message'}`} 
-                  >
-                  {msg.sender === 'system' && <div className="bot-avatar"><Sparkles size={16} /></div>}
-                  
-                  <div className={`message-bubble ${msg.sender} animate-slide-up`}>
-                    {msg.sender === 'system' ? (
-                      <div className="markdown-body">
-                        <TypewriterMarkdown
-                          content={msg.text.replace(/\n/g, '  \n')}
-                          speed={5}
-                          remarkPlugins={[remarkGfm]}
-                          components={{
-                            a: ({node: _node, ...props}) => {
-                              const isApply = props.children && String(props.children).toLowerCase().includes('apply');
-                              const isLearn = props.children && String(props.children).toLowerCase().includes('learn');
-                              
-                              if (isApply) {
-                                return (
-                                  <a 
-                                    {...props} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="btn btn-primary btn-sm"
-                                    style={{ display: 'inline-flex', margin: '8px 8px 8px 0', textDecoration: 'none', color: '#ffffff' }}
-                                  >
-                                    {props.children}
-                                  </a>
-                                );
-                              }
-                              if (isLearn) {
-                                return (
-                                  <a 
-                                    {...props} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="btn btn-outline btn-sm"
-                                    style={{ display: 'inline-flex', margin: '8px 8px 8px 0', textDecoration: 'none' }}
-                                  >
-                                    {props.children}
-                                  </a>
-                                );
-                              }
-                              return <a {...props} target="_blank" rel="noopener noreferrer" />;
-                            }
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <p style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>{msg.text}</p>
-                    )}
-
-                    {msg.sender === 'system' && index > 0 && (
-                      <div className="message-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginTop: '12px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '8px' }}>
-                        <button 
-                          className="btn-action-small" 
-                          onClick={() => {
-                            navigator.clipboard.writeText(msg.text);
-                            alert("Copied response text to clipboard!");
-                          }}
-                          style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', transition: 'color 0.2s' }}
-                          onMouseEnter={(e) => e.target.style.color = 'var(--text-primary)'}
-                          onMouseLeave={(e) => e.target.style.color = 'var(--text-muted)'}
-                        >
-                          <Copy size={12} /> {t.copy || "Copy"}
-                        </button>
-                        <button 
-                          className="btn-action-small" 
-                          onClick={() => {
-                            import('jspdf').then(({ jsPDF }) => {
-                              const pdf = new jsPDF();
-                              pdf.setFontSize(14);
-                              pdf.text('Offline Welfare Catalog Roadmap', 10, 10);
-                              pdf.setFontSize(10);
-                              
-                              const splitText = pdf.splitTextToSize(msg.text.replace(/[*#]/g, ''), 190);
-                              let y = 20;
-                              splitText.forEach(line => {
-                                if (y > 280) {
-                                  pdf.addPage();
-                                  y = 10;
-                                }
-                                pdf.text(line, 10, y);
-                                y += 6;
-                              });
-                              
-                              pdf.save(`ai_roadmap_step_${index}.pdf`);
-                            });
-                          }}
-                          style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', transition: 'color 0.2s' }}
-                          onMouseEnter={(e) => e.target.style.color = 'var(--text-primary)'}
-                          onMouseLeave={(e) => e.target.style.color = 'var(--text-muted)'}
-                        >
-                          <Download size={12} /> {t.downloadPdf || "Download PDF"}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                    {msg.sender === 'user' && <div className="user-avatar">👤</div>}
-                  </motion.div>
-                  {index === 0 && chat.length <= 1 && (
-                    <div className="planner-hero" style={{ marginTop: '2rem' }}>
-                      <div className="planner-hero-badge">Offline catalog</div>
-                      <h2>{t.plannerTitle || "Plan your next welfare step with confidence"}</h2>
-                      <p>Pick a sample goal; no account, microphone, or provider calls are used.</p>
-                      <div className="planner-starters">
-                        {starters.map((starter) => (
-                          <button key={starter.text} type="button" className="starter-card-inline" onClick={() => handleStarterClick(starter.text)}>
-                            <div className="starter-card-icon">{starter.icon}</div>
-                            <div className="starter-card-content">
-                              <h4>{starter.text}</h4>
-                              <p>{starter.desc}</p>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </React.Fragment>
-              ))}
-            {typing && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="typing-indicator" style={{ margin: 0 }}>
-                <span className="dot"></span>
-                <span className="dot"></span>
-                <span className="dot"></span>
-              </motion.div>
-            )}
-            <div ref={messagesEndRef} style={{ height: '1px' }} />
-          </div>
-
-          <div className="chat-input-bar">
-            <div className="chat-input-bar-inner">
-              <button 
-                className={`btn btn-outline`} 
-                onClick={() => alert("Attachment functionality coming soon")}
-                style={{ width: '50px', height: '50px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}
-              >
-                <Paperclip size={20} />
-              </button>
-              <input 
-                type="text" 
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyPress}
-                placeholder="Example: a small shop (no personal details)"
-                maxLength={2000}
-                style={{ flex: 1, padding: '0 1.5rem', borderRadius: '28px', border: '1px solid var(--border-color)', background: 'var(--bg-darkest)', fontSize: '1.05rem', outline: 'none', color: 'var(--text-primary)' }}
-              />
-              <button 
-                className="btn btn-outline" disabled title="Voice service disabled in the offline demo"
-                style={{ width: '50px', height: '50px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}
-              >
-                <Mic size={22} />
-              </button>
-              <button className="btn btn-primary" onClick={() => handleSendPrompt(input)} style={{ width: '50px', height: '50px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', flexShrink: 0 }}>
-                <Send size={20} style={{ marginLeft: '2px' }} />
-              </button>
+        </header>
+        <div className="chat-messages planner-scroll" role="log" aria-live="polite" aria-label={title}>
+          {!chat.length && <div className="planner-hero">
+            <div className="planner-starters">
+              {topics.map((topic, i) => <button key={topic} type="button" className="starter-card-inline" onClick={() => submit(topic)}>
+                <span className="starter-card-icon" aria-hidden="true">{['🏠','🎓','💼','👴'][i]}</span><span>{topic}</span>
+              </button>)}
             </div>
-          </div>
-          
-          <style>{`
-            @keyframes pulse {
-              0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7); }
-              70% { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0); }
-              100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
-            }
-            @keyframes spin {
-              from { transform: rotate(0deg); }
-              to { transform: rotate(360deg); }
-            }
-            .animate-pulse-slow {
-              animation: pulse-glow 4s ease-in-out infinite;
-            }
-            @keyframes pulse-glow {
-              0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(212,175,55,0.2)); }
-              50% { transform: scale(1.03); filter: drop-shadow(0 0 25px rgba(212,175,55,0.4)); }
-            }
-            .animate-slide-up {
-              animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            }
-            @keyframes slide-up {
-              from { opacity: 0; transform: translateY(10px); }
-              to { opacity: 1; transform: translateY(0); }
-            }
-          `}</style>
+          </div>}
+          {chat.map(item => <React.Fragment key={item.id}>
+            <div className="message user-message"><p className="message-bubble user">{item.prompt}</p></div>
+            <div className="message system-message"><span className="bot-avatar" aria-hidden="true"><Sparkles size={16} /></span>
+              <div className="message-bubble system markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" /> }}>{item.response}</ReactMarkdown></div>
+            </div>
+          </React.Fragment>)}
+          <div ref={end} />
         </div>
+        <form className="chat-input-bar planner-accessible-form" onSubmit={e => { e.preventDefault(); submit(input); }}>
+          <label htmlFor="planner-topic">{inputLabel}</label>
+          <div className="chat-input-bar-inner">
+            <input id="planner-topic" ref={field} type="text" value={input} onChange={e => setInput(e.target.value)} maxLength={2000} aria-describedby="planner-privacy" required />
+            <button type="submit" className="btn btn-primary" disabled={!input.trim()} aria-label={sendLabel}><Send size={20} aria-hidden="true" /></button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+        </form>
       </div>
     </div>
-  );
+  </section>;
 }
