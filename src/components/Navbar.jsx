@@ -5,6 +5,7 @@ import { Languages, MapPin, Bell, Menu, X, ChevronDown, ArrowRight, User, LogOut
 import { useLanguage } from '../context/LanguageContext';
 import { useLocationContext } from '../context/LocationContext';
 import './Navbar.css';
+import useDialogFocus from '../utils/useDialogFocus';
 import { workspaceCopy } from '../data/workspaceCopy';
 
 export default function Navbar({ 
@@ -18,19 +19,16 @@ export default function Navbar({
   onTriggerAuth 
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
-  const [stateOpen, setStateOpen] = useState(false);
   const [notiOpen, setNotiOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [stateSearch, setStateSearch] = useState('');
 
   const langMap = { en: "English", hi: "हिन्दी", ta: "தமிழ்", te: "తెలుగు", bn: "বাংলা" };
   const states = ["All States", "Madhya Pradesh", "Rajasthan", "Maharashtra", "Uttar Pradesh", "Delhi", "Karnataka", "Tamil Nadu", "Gujarat", "Bihar"];
 
-  const filteredStates = states.filter(s => s.toLowerCase().includes(stateSearch.toLowerCase()));
   const unreadCount = notifications.filter(n => !n.read).length;
 
+  const drawer = useDialogFocus(mobileOpen, () => setMobileOpen(false));
   const { lang, setLang, t } = useLanguage();
   const { stateLocation, setStateLocation } = useLocationContext();
 
@@ -42,8 +40,6 @@ export default function Navbar({
       if (e.key === 'Escape') {
         setMobileOpen(false);
         setProfileOpen(false);
-        setLangOpen(false);
-        setStateOpen(false);
         setNotiOpen(false);
       }
     };
@@ -121,7 +117,7 @@ export default function Navbar({
 
           {/* Center Links (Staggered Animation) */}
           <motion.nav 
-            className="lux-nav-links"
+            className="lux-nav-links" aria-label="Main navigation"
             variants={containerVariants}
             initial="hidden"
             animate="visible"
@@ -131,6 +127,7 @@ export default function Navbar({
                 key={link.id}
                 variants={linkVariants}
                 href={`#${link.id}`}
+                aria-current={activeView === link.id ? "page" : undefined}
                 className={`lux-nav-link ${(activeView === link.id || (link.id === 'schemes' && activeView === 'detail')) ? 'active' : ''}`}
                 onClick={(e) => { e.preventDefault(); onNavigate(link.id); }}
               >
@@ -147,89 +144,24 @@ export default function Navbar({
             transition={{ duration: 0.5, ease: "easeOut", delay: 0.2 }}
           >
             
-            {/* Language */}
-            <div style={{ position: 'relative' }}>
-              <button 
-                className="lux-pill" 
-                onClick={() => { setLangOpen(!langOpen); setStateOpen(false); setNotiOpen(false); }}
-              >
-                <Languages size={18} />
-                <span>{langMap[lang]}</span>
-                <ChevronDown size={16} className="chevron-icon" />
-              </button>
-              
-              <AnimatePresence>
-                {langOpen && (
-                  <motion.div 
-                    className="lux-dropdown"
-                    variants={dropdownVariants}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                  >
-                    {Object.entries(langMap).map(([code, label]) => (
-                      <div 
-                        key={code} 
-                        className="lux-dropdown-item"
-                        onClick={() => { setLang(code); setLangOpen(false); }}
-                      >
-                        {label}
-                      </div>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* State */}
-            <div style={{ position: 'relative' }}>
-              <button 
-                className="lux-pill" 
-                onClick={() => { setStateOpen(!stateOpen); setLangOpen(false); setNotiOpen(false); setProfileOpen(false); }}
-              >
-                <MapPin size={18} />
-                <span>{stateLocation}</span>
-                <ChevronDown size={16} className="chevron-icon" />
-              </button>
-
-              <AnimatePresence>
-                {stateOpen && (
-                  <motion.div 
-                    className="lux-dropdown"
-                    variants={dropdownVariants}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                  >
-                    <input 
-                      type="text" 
-                      className="lux-search-input" 
-                      placeholder={t.searchState || "Search state..."} 
-                      value={stateSearch}
-                      onChange={e => setStateSearch(e.target.value)}
-                      autoFocus
-                    />
-                    <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
-                      {filteredStates.map(st => (
-                        <div 
-                          key={st} 
-                          className="lux-dropdown-item"
-                          onClick={() => { setStateLocation(st); setStateOpen(false); setStateSearch(''); }}
-                        >
-                          {st}
-                        </div>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <label className="lux-pill lux-native-select">
+              <Languages size={18} aria-hidden="true" />
+              <select aria-label="Language" value={lang} onChange={e => setLang(e.target.value)}>
+                {Object.entries(langMap).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </label>
+            <label className="lux-pill lux-native-select">
+              <MapPin size={18} aria-hidden="true" />
+              <select aria-label="State" value={stateLocation} onChange={e => setStateLocation(e.target.value)}>
+                {states.map(st => <option key={st} value={st}>{st}</option>)}
+              </select>
+            </label>
 
             {/* Notifications */}
             <div style={{ position: 'relative' }}>
-              <button 
-                className="lux-icon-btn" 
-                onClick={() => { setNotiOpen(!notiOpen); setLangOpen(false); setStateOpen(false); setProfileOpen(false); }}
+              <button
+                className="lux-icon-btn" aria-label="Fictional sample notifications" aria-expanded={notiOpen}
+                onClick={() => { setNotiOpen(!notiOpen); setProfileOpen(false); }}
               >
                 <Bell size={20} className="bell-icon" />
                 {unreadCount > 0 && <span className="lux-badge" />}
@@ -247,7 +179,7 @@ export default function Navbar({
                   >
                     <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--lux-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontWeight: 600, fontSize: '15px' }}>{t.welfareAlerts || "Welfare Alerts"}</span>
-                      <span style={{ fontSize: '13px', color: 'var(--lux-accent)', cursor: 'pointer', fontWeight: 500 }} onClick={onClearNoti}>{t.clearAll || "Clear All"}</span>
+                      <button type="button" className="btn btn-text" onClick={onClearNoti}>{t.clearAll || "Clear All"}</button>
                     </div>
                     <div style={{ maxHeight: '350px', overflowY: 'auto', padding: '8px 0' }}>
                       {notifications.length === 0 ? (
@@ -284,9 +216,9 @@ export default function Navbar({
               </>
             ) : (
               <div style={{ paddingLeft: '8px', position: 'relative' }}>
-                <button 
+                <button
                   className="lux-pill"
-                  onClick={() => { setProfileOpen(!profileOpen); setLangOpen(false); setStateOpen(false); setNotiOpen(false); }}
+                  onClick={() => { setProfileOpen(!profileOpen); setNotiOpen(false); }}
                   style={{ background: 'var(--lux-accent)', color: 'white', border: 'none' }}
                 >
                   <User size={18} />
@@ -303,19 +235,19 @@ export default function Navbar({
                       animate="visible"
                       exit="exit"
                     >
-                      <div 
-                        className="lux-dropdown-item"
+                      <button
+                        type="button" className="lux-dropdown-item"
                         onClick={() => { onNavigate('family'); setProfileOpen(false); }}
                       >
                         <User size={16} /> My Family
-                      </div>
-                      <div 
-                        className="lux-dropdown-item"
+                      </button>
+                      <button
+                        type="button" className="lux-dropdown-item"
                         style={{ color: 'var(--danger)', marginTop: '4px', borderTop: '1px solid var(--lux-border)', paddingTop: '14px', borderRadius: '0 0 12px 12px' }}
                         onClick={() => { onLogout(); setProfileOpen(false); }}
                       >
                         <LogOut size={16} /> {t.logout || 'Logout'}
-                      </div>
+                      </button>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -343,7 +275,7 @@ export default function Navbar({
               onClick={() => setMobileOpen(false)}
             />
             <motion.div 
-              className="lux-mobile-drawer"
+              className="lux-mobile-drawer" ref={drawer} role="dialog" aria-modal="true" aria-label="Navigation and preferences" tabIndex={-1}
               initial={{ opacity: 0, x: '100%' }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: '100%' }}
@@ -366,6 +298,7 @@ export default function Navbar({
                   <motion.a
                     key={link.label}
                     href={`#${link.id}`}
+                    aria-current={activeView === link.id && !link.sub ? "page" : undefined}
                     className={`lux-drawer-link ${activeView === link.id && !link.sub ? 'active' : ''}`}
                     style={{ 
                       display: 'block', 

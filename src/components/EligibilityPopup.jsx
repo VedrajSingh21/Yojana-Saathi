@@ -32,7 +32,7 @@ export default function EligibilityPopup({ onBrowseCatalog }) {
 
   return (
     <div className={`eligibility-popup ${expanded ? 'expanded' : ''}`}>
-      <button type="button" className="popup-collapsed-header" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <button type="button" className="popup-collapsed-header" aria-expanded={expanded} aria-controls="catalog-popup-content" onClick={() => setExpanded(!expanded)}>
         <span className="popup-title">
           <span className="popup-pulse"></span>
           <HelpCircle size={16} className="text-gold" /> {copy[0]}
@@ -40,7 +40,7 @@ export default function EligibilityPopup({ onBrowseCatalog }) {
         {expanded ? <ChevronDown size={14} className="popup-arrow" /> : <ChevronUp size={14} className="popup-arrow" />}
       </button>
       {expanded && (
-        <div className="popup-expanded-content">
+        <div id="catalog-popup-content" className="popup-expanded-content">
           {!matches ? (
             <>
               <p className="text-sm text-muted mb-3">{copy[1]}</p>
@@ -69,7 +69,7 @@ export default function EligibilityPopup({ onBrowseCatalog }) {
               <div className="mb-3 mt-3 text-left" style={{ background: 'rgba(255,255,255,0.02)', padding: '0.5rem 0.75rem', borderRadius: 'var(--border-radius-sm)' }}>
                 {matches.slice(0, 3).map(s => (
                   <div key={s.id} className="text-xs font-semibold mb-1">
-                    <a href={WELFARE_SOURCES[s.id].links[0]} target="_blank" rel="noopener noreferrer">{s.name[lang] || s.name.en}</a>
+                    <a style={{ textDecoration: "underline" }} href={WELFARE_SOURCES[s.id].links[0]} target="_blank" rel="noopener noreferrer">{s.name[lang] || s.name.en}</a>
                   </div>
                 ))}
                 {matches.length > 3 && <span>+ {matches.length - 3} {t.moreSchemes || 'more'}</span>}

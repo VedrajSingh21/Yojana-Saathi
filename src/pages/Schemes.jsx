@@ -6,6 +6,7 @@ import { workspaceCopy } from '../data/workspaceCopy';
 import { SCHEMES_DB } from '../data/schemes';
 import { filterCatalog } from '../utils/catalog';
 import { useLocationContext } from '../context/LocationContext';
+import useDialogFocus from '../utils/useDialogFocus';
 import { motion, AnimatePresence } from 'framer-motion';
 
 
@@ -24,6 +25,7 @@ export default function Schemes({
   const [category, setCategory] = useState(initialCategory);
   const [trendingTab, setTrendingTab] = useState('all');
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const filterDialog = useDialogFocus(showMobileFilters, () => setShowMobileFilters(false));
 
 
   // Keep state in sync with parent updates (e.g. milestone redirects)
@@ -235,7 +237,7 @@ export default function Schemes({
             type="text" 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t.searchPlaceholder || "Search any scheme... (e.g. PM Awas, PM Kisan, Startup India, Scholarship)"}
+            aria-label={t.searchPlaceholder || "Search catalog"} placeholder={t.searchPlaceholder || "Search any scheme... (e.g. PM Awas, PM Kisan, Startup India, Scholarship)"}
           />
           {search && (
             <button className="btn btn-primary search-clear-btn" onClick={() => setSearch('')}>
@@ -247,13 +249,13 @@ export default function Schemes({
         {/* Suggestion pills */}
         <div className="search-suggestions">
           {['PM Awas', 'PM Kisan', 'MUDRA', 'Scholarship', 'Women', 'Health'].map(tag => (
-            <span 
+            <button type="button"
               key={tag} 
               className="suggestion-tag"
               onClick={() => setSearch(tag)}
             >
               {t[tag.replace(/\s+/g, '')] || tag}
-            </span>
+            </button>
           ))}
         </div>
       </div>
@@ -292,7 +294,7 @@ export default function Schemes({
             <div className="filter-group">
               <h4>{t.stateSelection || "State Selection"}</h4>
               <select 
-                className="input-field w-full"
+                className="input-field w-full" aria-label={t.stateSelection || "State"}
                 value={stateLocation}
                 onChange={(e) => setStateLocation(e.target.value)}
                 style={{ padding: '0.5rem', marginTop: '0.5rem' }}
@@ -335,7 +337,7 @@ export default function Schemes({
                   return (
                     <div key={id} className="tray-item">
                       <span>{s?.emoji} {typeof schemeName === 'string' ? schemeName.split('(')[0] : schemeName}</span>
-                      <button className="tray-item-remove" onClick={() => onToggleCompare(id)}>
+                      <button className="tray-item-remove" aria-label={`Remove ${typeof schemeName === "string" ? schemeName : id} from comparison`} onClick={() => onToggleCompare(id)}>
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -355,11 +357,11 @@ export default function Schemes({
         </aside>
 
         {/* Schemes list content */}
-        <main className="schemes-grid-content">
+        <section className="schemes-grid-content" aria-label="Catalog results">
           <div className="trending-tabs-container">
             <div className="tabs-header">
               {['all', 'name', 'central', 'state'].map((tab, index) => (
-                <button key={tab} type="button" className={`tab-btn ${trendingTab === tab ? 'active' : ''}`}
+                <button key={tab} type="button" aria-pressed={trendingTab === tab} className={`tab-btn ${trendingTab === tab ? 'active' : ''}`}
                   onClick={() => setTrendingTab(tab)}>
                   {(tabLabels[lang] || tabLabels.en)[index]}
                 </button>
@@ -412,7 +414,7 @@ export default function Schemes({
               </div>
             )}
           </div>
-        </main>
+        </section>
       </div>
 
       {/* Mobile Filter FAB */}
@@ -436,13 +438,13 @@ export default function Schemes({
               onClick={() => setShowMobileFilters(false)}
             />
             <motion.div 
-              className="bottom-sheet"
+              className="bottom-sheet" role="dialog" aria-modal="true" aria-label="Catalog filters" ref={filterDialog} tabIndex={-1}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             >
-              <div className="bottom-sheet-handle" onClick={() => setShowMobileFilters(false)} />
+              <div className="bottom-sheet-handle" aria-hidden="true" />
               
               <div className="sidebar-header">
                 <h3><Sliders size={18} /> {t.filtersTitle || "Filters"}</h3>
@@ -467,7 +469,7 @@ export default function Schemes({
               <div className="filter-group">
                 <h4>{t.stateSelection || "State Selection"}</h4>
                 <select 
-                  className="input-field w-full"
+                  className="input-field w-full" aria-label={t.stateSelection || "State"}
                   value={stateLocation}
                   onChange={(e) => setStateLocation(e.target.value)}
                   style={{ padding: '0.5rem', marginTop: '0.5rem' }}
