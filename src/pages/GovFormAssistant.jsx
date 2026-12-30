@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, Check, ChevronLeft, ShieldAlert, AlertTriangle, Info } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { findScheme } from '../utils/catalog';
 
-export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate }) {
+export default function GovFormAssistant({ onBack, schemeId, onEarnBadge, onNavigate }) {
   const { lang, t } = useLanguage();
+  const scheme = findScheme(schemeId);
   const [activeField, setActiveField] = useState(null);
   const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [earnedBadge, setEarnedBadge] = useState(null);
@@ -21,10 +23,10 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
     const badgeId = `YJ-${Math.random().toString(36).substr(2, 6).toUpperCase()}-${Date.now().toString().slice(-4)}`;
     const newBadge = {
       id: badgeId,
-      schemeName: 'Pradhan Mantri Awas Yojana', // Using a default for the prototype
+      schemeName: scheme?.name?.[lang] || scheme?.name?.en || 'General welfare form practice',
       status: 'Demo practice completed',
       date: new Date().toLocaleDateString(),
-      icon: '🏠'
+      icon: scheme?.emoji || '📝'
     };
     if (onEarnBadge) {
       onEarnBadge(newBadge);
@@ -33,27 +35,19 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
     setShowBadgeModal(true);
   };
 
-  // Mocking the AI Assistant's guidance based on the active field
   const getAiGuidance = () => {
-    if (!activeField) return t.aiGuidanceIntro || "Click on any field in the form, and I will help you fill it correctly using your Yojana Saathi Passport data.";
-    
-    switch (activeField) {
-      case 'aadhar':
-        return t.aiGuidanceAadhar || `I can auto-fill this with your verified Aadhaar number. Note: The government portal requires the 12-digit format without spaces.`;
-      case 'pan':
-        return t.aiGuidancePan || `Enter your PAN. If you don't have one, you can usually provide Form 60 instead for this specific scheme.`;
-      case 'income':
-        return t.aiGuidanceIncome ? t.aiGuidanceIncome.replace('{0}', user?.income || 0) : `Based on your profile, your annual income is ₹${user?.income || 0}. Make sure this exactly matches the Income Certificate you uploaded.`;
-      case 'account':
-        return t.aiGuidanceAcc || `Please enter your primary bank account number. Double-check the IFSC code as mismatches here cause 40% of application rejections!`;
-      default:
-        return t.aiGuidanceDefault || "I'm here to help!";
-    }
+    const guidance = {
+      aadhar: 'The field contains a fictional placeholder. Never enter a real identity number here.',
+      pan: 'This field is a fictional example, not a statement of official document requirements.',
+      income: 'This is a sample number, not an eligibility calculation or household assessment.',
+      account: 'This is a fictional account placeholder. Never enter real bank information.',
+    };
+    return guidance[activeField] || 'Click a sample field to learn what not to enter in this offline practice form.';
   };
 
   const handleAutofill = () => {
-    if (activeField === 'aadhar') setFormState({ ...formState, aadhar: 'DEMO-ID' });
-    if (activeField === 'income') setFormState({ ...formState, income: user?.income?.toString() || '0' });
+    if (activeField === 'aadhar') setFormState(prev => ({ ...prev, aadhar: 'DEMO-ID' }));
+    if (activeField === 'income') setFormState(prev => ({ ...prev, income: '150000' }));
   };
 
   return (
@@ -68,10 +62,10 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
         <div style={{ background: 'white', padding: '2rem', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', maxWidth: '800px', margin: '0 auto', width: '100%', borderTop: '6px solid #2c3e50' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #eee', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
             <div>
-              <h2 style={{ color: '#2c3e50', margin: '0 0 0.5rem 0' }}>{t.nationalWelfarePortal || "National Welfare Portal"}</h2>
+              <h2 style={{ color: '#2c3e50', margin: '0 0 0.5rem 0' }}>Offline form practice</h2>
               <p style={{ color: '#666', margin: 0, fontSize: '0.9rem' }}>Fictional application form — not a government service</p>
             </div>
-            <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="Emblem" style={{ height: '60px', opacity: 0.8 }} />
+            <ShieldAlert color="#2c3e50" size={45} aria-hidden="true" />
           </div>
 
           <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '12px', padding: '1rem', marginBottom: '1.5rem', display: 'flex', gap: '12px' }}>
@@ -126,7 +120,7 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
                 style={{ padding: '0.75rem', borderRadius: '4px', border: activeField === 'income' ? '2px solid var(--primary)' : '1px solid #ccc', fontSize: '1rem', transition: 'all 0.2s', outline: 'none' }}
                 placeholder="e.g. 150000"
                 value={formState.income}
-                onChange={e => setFormState({...formState, income: e.target.value})}
+                readOnly
                 onFocus={() => setActiveField('income')}
               />
             </div>
@@ -164,7 +158,7 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
           </div>
           <div>
             <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-primary)' }}>{t.assistantTitle || "Yojana Saathi Assistant"}</h3>
-            <span style={{ fontSize: '0.8rem', color: 'var(--success)' }}>● {t.activePortal || "Active on Gov Portal"}</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--success)' }}>● Local demo only</span>
           </div>
         </div>
 
@@ -183,34 +177,28 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
               onClick={handleAutofill}
               style={{ padding: '1rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginBottom: '1.5rem' }}
             >
-              <Sparkles size={16} /> {t.autoFillBtn || "Auto-fill from Passport"}
+              <Sparkles size={16} /> Restore fictional value
             </motion.button>
           )}
 
           <div style={{ marginTop: '2rem' }}>
-            <h4 style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '1rem' }}>{t.commonMistakes || "Common Mistakes Analyzer"}</h4>
+            <h4 style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '1rem' }}>Privacy reminders</h4>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div style={{ background: 'rgba(239, 68, 68, 0.05)', padding: '1rem', borderRadius: '8px', border: '1px dashed #ef4444', display: 'flex', gap: '12px' }}>
                 <AlertTriangle size={18} color="#ef4444" style={{ flexShrink: 0 }} />
-                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-primary)' }}>{t.mistakeName || "Do not use initials in the Name field if your Aadhaar has your full name. It causes automated rejections."}</p>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-primary)' }}>This is not a government portal and cannot validate any identity.</p>
               </div>
               <div style={{ background: 'rgba(212, 175, 55, 0.05)', padding: '1rem', borderRadius: '8px', border: '1px dashed var(--gold)', display: 'flex', gap: '12px' }}>
                 <Check size={18} color="var(--gold)" style={{ flexShrink: 0 }} />
-                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-primary)' }}>{t.mistakeDoc || "Keep your scanned Income Certificate ready in PDF format (Max 2MB) for the next page."}</p>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-primary)' }}>Do not upload documents to this prototype; consult official instructions independently.</p>
               </div>
             </div>
           </div>
         </div>
 
         <div style={{ padding: '1.5rem', borderTop: '1px solid var(--border-color)', background: 'var(--bg-card)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{t.assistantConf || "Assistant Confidence"}</span>
-            <span style={{ fontSize: '0.9rem', color: 'var(--success)', fontWeight: 'bold' }}>98%</span>
-          </div>
-          <div style={{ height: '4px', background: 'var(--bg-darker)', borderRadius: '2px', marginTop: '8px', overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: '98%', background: 'var(--success)' }}></div>
-          </div>
+          <p style={{fontSize: '0.9rem', color: 'var(--text-muted)'}}>No verification, submission or confidence score is produced.</p>
         </div>
       </motion.div>
 
@@ -225,11 +213,11 @@ export default function GovFormAssistant({ onBack, user, onEarnBadge, onNavigate
             </div>
             
             <h2 style={{ margin: '0 0 1rem 0', color: 'var(--text-primary)' }}>Achievement Unlocked!</h2>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>You have successfully completed the application for <strong>{earnedBadge.schemeName}</strong>.</p>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>You completed the fictional practice form for <strong>{earnedBadge.schemeName}</strong>. No real application was sent.</p>
             
             <div style={{ background: 'linear-gradient(135deg, rgba(212,175,55,0.1), rgba(26,115,232,0.05))', border: '1px solid var(--gold)', borderRadius: '12px', padding: '1.5rem', marginBottom: '2rem' }}>
               <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', color: 'var(--gold)', letterSpacing: '2px', marginBottom: '8px' }}>Badge ID: {earnedBadge.id}</div>
-              <h4 style={{ margin: 0, color: 'var(--text-primary)' }}>Application Verified</h4>
+              <h4 style={{ margin: 0, color: 'var(--text-primary)' }}>Unverified local practice record</h4>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

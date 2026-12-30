@@ -1,6 +1,7 @@
 import { SCHEMES_DB } from '../data/schemes.js';
+import { matchesCatalogRegion, CATALOG_LANGUAGES } from './catalog.js';
 
-const LANGS = ['en', 'hi', 'ta', 'te', 'bn'];
+const LANGS = CATALOG_LANGUAGES;
 const keywords = {
   'pm-awas': ['house', 'housing', 'home', 'awas', 'pmay', 'आवास', 'घर', 'मकान', 'வீடு', 'வீட்டுவசதி', 'ఇల్లు', 'గృహ', 'বাড়ি', 'আবাসন'],
   'pm-kisan': ['farmer', 'farm', 'kisan', 'agriculture', 'crop', 'किसान', 'खेती', 'விவசாய', 'రైతు', 'వ్యవసాయ', 'কৃষক', 'কৃষি'],
@@ -32,9 +33,7 @@ export function buildDemoRoadmap(prompt, lang = 'en', state = 'All States') {
   lang = LANGS.includes(lang) ? lang : 'en';
   const copy = text[lang];
   const query = prompt.normalize('NFKC').toLowerCase();
-  const eligibleRegion = s => s.type === 'Central'
-    || (s.id === 'ladli-behna' && state === 'Madhya Pradesh')
-    || (s.id === 'mukhya-awas' && state === 'Rajasthan');
+  const eligibleRegion = s => matchesCatalogRegion(s, state);
   const hits = SCHEMES_DB
     .filter(eligibleRegion)
     .map(s => ({ s, score: (keywords[s.id] || []).filter(k => contains(query, k)).length }))

@@ -1,50 +1,22 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Landmark, Info, Banknote, ListChecks, FileText, Compass, HelpCircle, Globe, Download, Bookmark, Sparkles } from 'lucide-react';
 import { triggerLocalDownload } from '../utils/downloadHelper';
-import { SCHEMES_DB } from '../data/schemes';
+import { findScheme, buildCatalogChecklist } from '../utils/catalog';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function SchemeDetail({ schemeId, onBack, onNavigate, onSaveScheme }) {
   const { lang, t } = useLanguage();
-  const scheme = SCHEMES_DB.find(s => s.id === schemeId) || SCHEMES_DB[0];
+  const scheme = findScheme(schemeId);
   const [activeFaq, setActiveFaq] = useState(null);
 
-  // Language based AI Summary selection
-  let summaryText = scheme.ai_summaries?.[lang] || scheme.ai_summaries?.en || "";
+  if (!scheme) return <div className="view-section"><h2>Catalog entry not found</h2><button className="btn btn-outline" onClick={onBack}>Browse catalog</button></div>;
 
+  const summaryText = scheme.ai_summaries?.[lang] || scheme.ai_summaries?.en || '';
   const handleAskAI = () => {
-    onNavigate('planner', { defaultPrompt: `I want to apply for ${scheme.name}. Can you analyze my household documents?` });
+    onNavigate('planner', { defaultPrompt: `Find catalog notes for ${scheme.name.en}` });
   };
-
   const handleDownload = () => {
-    import('jspdf').then(({ jsPDF }) => {
-      const pdf = new jsPDF();
-      pdf.setFontSize(16);
-      pdf.text('WELFARE PASSPORT CHECKLIST', 20, 20);
-      pdf.setFontSize(12);
-      pdf.text(`Scheme: ${scheme.name[lang] || scheme.name.en}`, 20, 30);
-      pdf.text(`Category: ${scheme.category[lang] || scheme.category.en}`, 20, 40);
-      pdf.text(`Fund Amount: ${scheme.benefit[lang] || scheme.benefit.en}`, 20, 50);
-      
-      pdf.text('REQUIRED DOCUMENTS:', 20, 70);
-      let y = 80;
-      const docs = scheme.docs[lang] || scheme.docs.en || [];
-      docs.forEach(doc => {
-        pdf.text(`[ ] ${doc.name}`, 20, y);
-        y += 10;
-      });
-
-      pdf.text('ELIGIBILITY CRITERIA:', 20, y + 10);
-      y += 20;
-      const eligibility = scheme.eligibility[lang] || scheme.eligibility.en || [];
-      eligibility.forEach(crit => {
-        pdf.text(`[ ] ${crit.name}`, 20, y);
-        y += 10;
-      });
-      
-      const fileName = (scheme.name.en || scheme.name).replace(/\s+/g, '_');
-      pdf.save(`${fileName}_Checklist.pdf`);
-    });
+    triggerLocalDownload(`${scheme.id}_catalog_notes.txt`, buildCatalogChecklist(scheme, lang));
   };
 
   return (
@@ -64,7 +36,7 @@ export default function SchemeDetail({ schemeId, onBack, onNavigate, onSaveSchem
             </div>
             <h1>{scheme.name[lang] || scheme.name.en}</h1>
             <div className="detail-meta-row">
-              <span className="score-badge">✓ {t.aiVerifiedDomicile || "AI Verified Domicile"}</span>
+              <span className="score-badge">Catalog entry · unverified</span>
               <span className="text-muted"><Landmark size={14} style={{ display: 'inline', marginRight: '4px' }} /> {scheme.category[lang] || scheme.category.en} {t.categoryWord || "Category"}</span>
             </div>
           </div>
@@ -72,12 +44,12 @@ export default function SchemeDetail({ schemeId, onBack, onNavigate, onSaveSchem
             <button className="btn btn-outline" onClick={() => onSaveScheme(scheme)}>
               <Bookmark size={16} /> {t.saveScheme || "Save"}
             </button>
-            <button className="btn btn-primary" onClick={() => onNavigate('form-assistant')}>
-              {t.applyWithAI || "Apply with AI Assistant"} <Sparkles size={16} />
+            <button className="btn btn-primary" onClick={() => onNavigate('form-assistant', { schemeId })}>
+              Practice form <Sparkles size={16} />
             </button>
-            <button className="btn btn-outline" onClick={() => window.open(scheme.official_url, '_blank')}>
+            <a className="btn btn-outline" href={scheme.official_url} target="_blank" rel="noopener noreferrer">
               {t.officialWeb || "Official Web"} <Globe size={16} />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -103,7 +75,7 @@ export default function SchemeDetail({ schemeId, onBack, onNavigate, onSaveSchem
               <div className="checklist-grid">
                 {(scheme.eligibility[lang] || scheme.eligibility.en).map((el, idx) => (
                   <div key={idx} className="checklist-item">
-                    <span className="checkmark-circle-icon">✓</span>
+                    <span className="checkmark-circle-icon">•</span>
                     <span>{el.name}</span>
                   </div>
                 ))}
@@ -164,10 +136,10 @@ export default function SchemeDetail({ schemeId, onBack, onNavigate, onSaveSchem
           {/* Right Sidebar */}
           <aside className="detail-sidebar">
             <div className="glass-card summary-widget">
-              <h3>⚡ AI Unified Summary</h3>
+              <h3>⚡ Bundled catalog summary</h3>
               
               <div className="languages-tabs">
-                <span className="text-muted text-xs">{t.translatedViaAi || "Translated via AI"}</span>
+                <span className="text-muted text-xs">Historical information; verify independently</span>
               </div>
               
               <p>{summaryText}</p>
@@ -175,10 +147,10 @@ export default function SchemeDetail({ schemeId, onBack, onNavigate, onSaveSchem
               <hr className="menu-divider" />
               
               <button className="btn btn-outline w-full" onClick={handleAskAI}>
-                {t.askAiAssistant || "Ask AI Assistant"}
+                Find related catalog notes
               </button>
               <button className="btn btn-primary w-full" onClick={handleDownload}>
-                <Download size={16} /> {t.downloadChecklist || "Download Checklist"}
+                <Download size={16} /> Download catalog notes (.txt)
               </button>
               <a 
                 href={`https://www.google.com/search?q=${encodeURIComponent((scheme.name.en || scheme.name) + ' CSC service provider near me')}`}

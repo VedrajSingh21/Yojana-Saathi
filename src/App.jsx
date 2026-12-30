@@ -6,6 +6,7 @@ import CompareModal from './components/CompareModal';
 import EligibilityPopup from './components/EligibilityPopup';
 import { useLanguage } from './context/LanguageContext';
 import { LocationProvider } from './context/LocationContext';
+import { parseDemoRoute } from './utils/catalog';
 // Pages
 import Home from './pages/Home';
 import Schemes from './pages/Schemes';
@@ -25,18 +26,9 @@ import VerifyBadge from './pages/VerifyBadge';
 function MainApp() {
   const { lang } = useLanguage();
   const [showSplash, setShowSplash] = useState(true);
-  const [activeView, setActiveView] = useState(() => {
-    if (typeof window === 'undefined') return 'home';
-
-    const hash = window.location.hash.replace('#', '');
-    if (hash.startsWith('verify-badge/')) return 'verify-badge';
-    if (hash.startsWith('verify/')) return 'verify';
-    if (['home', 'planner', 'schemes', 'family', 'scam-shield', 'onboarding', 'form-assistant', 'partners', 'outlier', 'achievements'].includes(hash)) {
-      return hash;
-    }
-    return 'home';
-  });
-  const [detailSchemeId, setDetailSchemeId] = useState(null);
+  const initialRoute = parseDemoRoute(typeof window === 'undefined' ? '' : window.location.hash);
+  const [activeView, setActiveView] = useState(initialRoute.view);
+  const [detailSchemeId, setDetailSchemeId] = useState(initialRoute.schemeId);
   const [plannerPrompt, setPlannerPrompt] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('all');
 
@@ -46,9 +38,9 @@ function MainApp() {
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   
   const [notifications, setNotifications] = useState([
-    { id: 1, title: "PM Awas Yojana Update", text: "Your application verification step 2 is complete. Local officer will visit for geotagging.", time: "2 hrs ago", read: false },
-    { id: 2, title: "PM Kisan Installment Released", text: "₹2,000 has been successfully credited to SBI ***4912.", time: "1 day ago", read: false },
-    { id: 3, title: "Alert: New Scheme Launched", text: "State Government launched 'Mahila Udyami Grants' for self-help groups. Check eligibility.", time: "2 days ago", read: true }
+    { id: 1, title: "Fictional housing notification", text: "Sample status update only. No real officer visit or application.", time: "2 hrs ago", read: false },
+    { id: 2, title: "Fictional installment notification", text: "Sample ledger event only. No actual transfer.", time: "1 day ago", read: false },
+    { id: 3, title: "Catalog reminder", text: "Check official sources for current schemes and rules.", time: "2 days ago", read: true }
   ]);
 
   const [user, setUser] = useState(null);
@@ -56,7 +48,8 @@ function MainApp() {
   const [userBadges, setUserBadges] = useState(() => {
     try {
       const stored = localStorage.getItem('yojana_badges');
-      return stored ? JSON.parse(stored) : [];
+      const parsed = stored ? JSON.parse(stored) : [];
+      return Array.isArray(parsed) ? parsed.filter(b => b && typeof b.id === 'string' && typeof b.schemeName === 'string' && typeof b.date === 'string' && typeof b.icon === 'string') : [];
     } catch {
       return [];
     }
@@ -65,38 +58,27 @@ function MainApp() {
   const handleEarnBadge = (badgeData) => {
     const newBadges = [badgeData, ...userBadges];
     setUserBadges(newBadges);
-    localStorage.setItem('yojana_badges', JSON.stringify(newBadges));
+    try { localStorage.setItem('yojana_badges', JSON.stringify(newBadges)); } catch { /* browser storage unavailable: keep session-only */ }
   };
 
   // Auto-route on hash change
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash.startsWith('verify-badge/')) {
-        setActiveView('verify-badge');
-        return;
-      }
-      if (hash.startsWith('verify/')) {
-        setActiveView('verify');
-        return;
-      }
-      if (['home', 'planner', 'schemes', 'family', 'scam-shield', 'onboarding', 'form-assistant', 'partners', 'outlier', 'achievements'].includes(hash)) {
-        setActiveView(hash);
-      }
+      const route = parseDemoRoute(window.location.hash);
+      setActiveView(route.view);
+      setDetailSchemeId(route.schemeId);
     };
     handleHashChange();
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [lang]);
+  }, []);
 
   const handleNavigate = (view, params = {}) => {
     setActiveView(view);
-    window.location.hash = view;
+    window.location.hash = (view === 'detail' || view === 'form-assistant') && params.schemeId ? `${view}/${params.schemeId}` : view;
     window.scrollTo(0, 0);
     
-    if (view === 'detail') {
-      setDetailSchemeId(params.schemeId);
-    }
+    setDetailSchemeId(params.schemeId || null);
     if (view === 'planner') {
       setPlannerPrompt(params.defaultPrompt || '');
     }
@@ -190,10 +172,10 @@ function MainApp() {
 
   const handleSaveScheme = (scheme) => {
     setNotifications(prev => [
-      { id: Date.now(), title: "Welfare Saved", text: `"${scheme.name}" saved to your target timelines checklist.`, time: "Just now", read: false },
+      { id: Date.now(), title: "Welfare Saved", text: `"${scheme.name.en}" saved to your target timelines checklist.`, time: "Just now", read: false },
       ...prev
     ]);
-    alert(`"${scheme.name}" saved to your welfare profiles tracker!`);
+    alert(`"${scheme.name.en}" saved to your welfare profiles tracker!`);
   };
 
   const handleNavigateToPlannerFromCompare = (promptText) => {
@@ -314,7 +296,8 @@ function MainApp() {
 
         {activeView === 'form-assistant' && (
           <GovFormAssistant 
-            user={user}
+            schemeId={detailSchemeId}
+            onNavigate={handleNavigate}
             onEarnBadge={handleEarnBadge}
             onBack={() => handleNavigate('schemes')}
           />
@@ -368,7 +351,7 @@ function MainApp() {
 
       {activeView !== 'planner' && !isPublicPage && (
         <EligibilityPopup 
-          onRegisterLead={() => setIsAuthOpen(true)}
+          onBrowseCatalog={() => handleNavigate('schemes')}
         />
       )}
     </div>

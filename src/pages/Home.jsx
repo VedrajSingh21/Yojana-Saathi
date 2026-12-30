@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles, ChevronRight, Landmark, Brain, IdCard } from 'luc
 import { motion } from 'framer-motion';
 
 import { useLanguage } from '../context/LanguageContext';
+import { SCHEMES_DB } from '../data/schemes';
 
 export default function Home({ onNavigate, onTriggerAuth }) {
   const { lang, t } = useLanguage();
@@ -23,11 +24,18 @@ export default function Home({ onNavigate, onTriggerAuth }) {
   };
 
   const badgeTextMap = {
-    en: "AI-POWERED • TRUSTED • SECURE",
-    hi: "एआई-संचालित • विश्वसनीय • सुरक्षित",
-    ta: "AI-இயக்கப்படும் • நம்பகமான • பாதுகாப்பானது",
-    te: "AI-ఆధారిత • విశ్వసనీయ • సురక్షితం",
-    bn: "AI-চালিত • বিশ্বস্ত • সুরক্ষিত"
+    en: 'UNOFFICIAL • OFFLINE DEMO',
+    hi: 'अनौपचारिक • ऑफ़लाइन डेमो',
+    ta: 'அதிகாரப்பூர்வமற்ற • உள்ளூர் மாதிரி',
+    te: 'అనధికారిక • ఆఫ్‌లైన్ డెమో',
+    bn: 'অনানুষ্ঠানিক • অফলাইন ডেমো',
+  };
+  const heroDescriptions = {
+    en: 'Browse a small welfare catalog, compare historical entries and practice offline workflows. Verify current government rules independently.',
+    hi: 'छोटा कल्याण कैटलॉग देखें, पुरानी प्रविष्टियों की तुलना करें और ऑफ़लाइन अभ्यास करें। वर्तमान सरकारी नियम स्वतंत्र रूप से जाँचें।',
+    ta: 'சிறிய நலத்திட்டப் பட்டியலைப் பார்க்கவும், பழைய பதிவுகளை ஒப்பிடவும், உள்ளூர் பயிற்சியை முயற்சிக்கவும். அரசு விதிகளை தனியாகச் சரிபார்க்கவும்.',
+    te: 'చిన్న సంక్షేమ కేటలాగ్‌ను చూడండి, పాత అంశాలను పోల్చండి, ఆఫ్‌లైన్‌లో అభ్యాసం చేయండి. ప్రభుత్వ నియమాలను స్వతంత్రంగా నిర్ధారించండి.',
+    bn: 'ছোট কল্যাণ ক্যাটালগ দেখুন, পুরনো তথ্য তুলনা করুন ও অফলাইনে অনুশীলন করুন। বর্তমান সরকারি নিয়ম আলাদাভাবে যাচাই করুন।',
   };
 
   const findSchemesLinkText = {
@@ -81,7 +89,7 @@ export default function Home({ onNavigate, onTriggerAuth }) {
             transition={{ duration: 0.8, delay: 0.2 }}
             className="hero-subtitle text-white-alpha"
           >
-            {t.heroSubtitle || "Yojana Saathi uses AI to match your household with government schemes, simplifying criteria, avoiding scams, and managing applications end-to-end."}
+            {heroDescriptions[lang] || heroDescriptions.en}
           </motion.p>
 
           <motion.div 
@@ -94,7 +102,7 @@ export default function Home({ onNavigate, onTriggerAuth }) {
               {t.getStarted || "Get Started"} <ArrowRight size={18} />
             </button>
             <button className="btn btn-outline btn-outline-light btn-lg" onClick={() => onNavigate('planner')}>
-              <Sparkles size={18} className="text-gold" /> {t.tryPlanner || "Try AI Planner"}
+              <Sparkles size={18} className="text-gold" /> Offline planner
             </button>
             <button className="btn btn-text btn-text-light btn-lg" onClick={() => onNavigate('schemes')}>
               {t.exploreSchemes || "Explore Schemes"} <ChevronRight size={18} />
@@ -139,16 +147,16 @@ export default function Home({ onNavigate, onTriggerAuth }) {
       <section className="section-container bg-dark-gradient">
         <div className="section-header text-center">
           <span className="section-tagline">{t.howItWorks || "HOW YOJANA SAATHI WORKS"}</span>
-          <h2 className="section-title">{t.simpleSteps || "Simple Steps. Maximum Benefits."}</h2>
+          <h2 className="section-title">Explore the offline demo</h2>
         </div>
         
         <div className="steps-grid">
           {[
-            { num: 1, icon: 'users', title: t.step1Title || 'Create Profile', desc: t.step1Desc || 'Tell us about your family size, income, land status, and needs.' },
-            { num: 2, icon: 'brain', title: t.step2Title || 'AI Understands', desc: t.step2Desc || 'Our engine matches your background to hundreds of government rules.' },
-            { num: 3, icon: 'search', title: t.step3Title || 'Find Schemes', desc: t.step3Desc || 'Instantly discover central and state schemes you qualify for.' },
-            { num: 4, icon: 'file-signature', title: t.step4Title || 'Apply Smarter', desc: t.step4Desc || 'Detailed document checklists and instructions show you how to apply.' },
-            { num: 5, icon: 'circle-check', title: t.step5Title || 'Receive Benefits', desc: t.step5Desc || 'Track steps from validation to final direct bank transfer.' }
+            { num: 1, icon: 'users', title: 'Try a fictional profile', desc: 'No real account or identity is needed.' },
+            { num: 2, icon: 'brain', title: 'Explore a topic', desc: 'The offline planner searches bundled keywords.' },
+            { num: 3, icon: 'search', title: 'Browse catalog entries', desc: 'Filter and compare historical entries, not eligibility decisions.' },
+            { num: 4, icon: 'file-signature', title: 'Check official sources', desc: 'Confirm current documents, amounts and rules independently.' },
+            { num: 5, icon: 'circle-check', title: 'Practice safely', desc: 'Use fictional forms and sample records. Nothing is submitted.' }
           ].map((st, idx) => (
             <motion.div 
               key={st.num}
@@ -176,39 +184,11 @@ export default function Home({ onNavigate, onTriggerAuth }) {
       {/* Trust Row and Partners */}
       <section className="section-container text-center">
         <div className="metrics-row">
-          <div className="metric-item">
-            <h2>700+</h2>
-            <p>{t.metricSchemes || "Government Schemes Mapped"}</p>
-          </div>
-          <div className="metric-item">
-            <h2>25 Cr+</h2>
-            <p>{t.metricFamilies || "Families Can Benefit"}</p>
-          </div>
-          <div className="metric-item">
-            <h2>23</h2>
-            <p>{t.metricLanguages || "Languages Supported"}</p>
-          </div>
-          <div className="metric-item">
-            <h2>100%</h2>
-            <p>{t.metricSecure || "Secure & Private"}</p>
-          </div>
-          <div className="metric-item">
-            <h2>AI</h2>
-            <p>{t.metricBharat || "Built for Bharat"}</p>
-          </div>
-        </div>
-
-        <div className="partner-section">
-          <span className="partner-tagline">{t.partnerTagline || "BUILDING THE FUTURE OF WELFARE WITH INDIA'S BEST"}</span>
-          <div className="partner-logos">
-            <div className="logo-box"><span className="logo-text">⚡ Slashy</span><span className="sub-logo">Automation</span></div>
-            <div className="logo-box"><span className="logo-text">🎯 Keploy</span><span className="sub-logo">API Testing</span></div>
-            <div className="logo-box"><span className="logo-text">🗣️ Gnani.ai</span><span className="sub-logo">Voice AI</span></div>
-            <div className="logo-box"><span className="logo-text">🧠 Mem0</span><span className="sub-logo">AI Memory</span></div>
-            <div className="logo-box"><span className="logo-text">🧬 Alchemyst AI</span><span className="sub-logo">AI Agents</span></div>
-            <div className="logo-box"><span className="logo-text">🔵 Outlier</span><span className="sub-logo">AI Research</span></div>
-            <div className="logo-box"><span className="logo-text">🤝 GenzDealz.ai</span><span className="sub-logo">Partner</span></div>
-          </div>
+          <div className="metric-item"><h2>{SCHEMES_DB.length}</h2><p>Catalog entries</p></div>
+          <div className="metric-item"><h2>5</h2><p>Catalog languages</p></div>
+          <div className="metric-item"><h2>0</h2><p>Required provider keys</p></div>
+          <div className="metric-item"><h2>Local</h2><p>Fictional practice</p></div>
+          <div className="metric-item"><h2>Demo</h2><p>No official verification</p></div>
         </div>
       </section>
     </div>

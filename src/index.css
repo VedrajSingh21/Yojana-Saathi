@@ -2757,6 +2757,11 @@ button, input, select, textarea {
   width: 360px;
 }
 .popup-collapsed-header {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  text-align: left;
   padding: 1rem 1.25rem;
   display: flex;
   justify-content: space-between;

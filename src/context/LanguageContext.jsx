@@ -5,11 +5,11 @@ const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
   const [lang, setLang] = useState(() => {
-    return localStorage.getItem('yojana_lang') || 'en';
+    try { const stored = localStorage.getItem('yojana_lang'); return Object.hasOwn(translations, stored) ? stored : 'en'; } catch { return 'en'; }
   });
 
   useEffect(() => {
-    localStorage.setItem('yojana_lang', lang);
+    try { localStorage.setItem('yojana_lang', lang); } catch { /* optional preference */ }
   }, [lang]);
 
   const t = translations[lang] || translations.en;
