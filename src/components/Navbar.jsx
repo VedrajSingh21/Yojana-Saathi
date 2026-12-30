@@ -5,9 +5,10 @@ import { Languages, MapPin, Bell, Menu, X, ChevronDown, ArrowRight, User, LogOut
 import { useLanguage } from '../context/LanguageContext';
 import { useLocationContext } from '../context/LocationContext';
 import './Navbar.css';
+import { workspaceCopy } from '../data/workspaceCopy';
 
 export default function Navbar({ 
-  activeView, 
+  activeView, workspaceCount = 0,
   onNavigate, 
   notifications, 
   onClearNoti, 
@@ -58,6 +59,7 @@ export default function Navbar({
     { id: 'home', label: t.home || 'Home' },
     { id: 'planner', label: t.planner || 'Planner' },
     { id: 'schemes', label: t.schemes || 'Schemes' },
+    { id: 'workspace', label: workspaceCopy(lang).title + (workspaceCount ? ' (' + workspaceCount + ')' : '') },
     { id: 'family', label: t.family || 'Family' },
     { id: 'scam-shield', label: t.scamShield || 'Scam Shield' }
   ].filter(Boolean);
@@ -66,6 +68,7 @@ export default function Navbar({
     { id: 'home', label: t.home || 'Home' },
     { id: 'planner', label: t.planner || 'Planner' },
     { id: 'schemes', label: t.schemes || 'Schemes' },
+    { id: 'workspace', label: workspaceCopy(lang).title + (workspaceCount ? ' (' + workspaceCount + ')' : '') },
     { id: 'family', label: t.family || 'Family' },
     { id: 'family', label: t.household || 'Household', sub: true },
     { id: 'family', label: t.documents || 'Documents', sub: true },
@@ -112,7 +115,7 @@ export default function Navbar({
             <img src="/Logo.png" alt="Yojana Saathi" className="lux-logo-img" />
             <div className="lux-brand-text">
               <span className="lux-brand-title">Yojana Saathi</span>
-              <span className="lux-brand-sub">India's AI Welfare OS</span>
+              <span className="lux-brand-sub">Unofficial welfare planner</span>
             </div>
           </motion.a>
 
@@ -322,7 +325,7 @@ export default function Navbar({
           </motion.div>
 
           {/* Mobile Toggle */}
-          <button className="lux-mobile-toggle" onClick={() => setMobileOpen(true)}>
+          <button className="lux-mobile-toggle" aria-label="Open navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
             <Menu size={28} />
           </button>
         </div>
@@ -352,7 +355,7 @@ export default function Navbar({
                     <span className="lux-brand-title">Menu</span>
                   </div>
                 </div>
-                <button className="lux-icon-btn" style={{ background: 'transparent', border: 'none', boxShadow: 'none' }} onClick={() => setMobileOpen(false)}>
+                <button className="lux-icon-btn" aria-label="Close navigation" style={{ background: 'transparent', border: 'none', boxShadow: 'none' }} onClick={() => setMobileOpen(false)}>
                   <X size={28} />
                 </button>
               </div>
@@ -381,16 +384,11 @@ export default function Navbar({
                   </motion.a>
                 ))}
 
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lux-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '24px', marginBottom: '16px' }}>Quick Links</div>
-              <motion.a href="#" style={{ display: 'block', marginBottom: '20px', color: 'var(--lux-text)', textDecoration: 'none', fontWeight: 500 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>Gram Panchayat Login</motion.a>
-              <motion.a href="#" style={{ display: 'block', marginBottom: '20px', color: 'var(--lux-text)', textDecoration: 'none', fontWeight: 500 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }}>CSC Portal</motion.a>
-              <motion.a href="#" style={{ display: 'block', marginBottom: '24px', color: 'var(--lux-text)', textDecoration: 'none', fontWeight: 500 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>Partner Integrations</motion.a>
-
               <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lux-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '24px', marginBottom: '16px' }}>Preferences</div>
               <div style={{ display: 'flex', gap: '10px', marginBottom: '32px' }}>
                 <select 
                   style={{ flex: 1, padding: '12px', borderRadius: '12px', border: '1px solid var(--lux-border)', background: 'var(--lux-bg)', color: 'var(--lux-text)', outline: 'none' }}
-                  value={lang}
+                  aria-label="Language" value={lang}
                   onChange={(e) => setLang(e.target.value)}
                 >
                   {Object.entries(langMap).map(([code, label]) => (
@@ -400,7 +398,7 @@ export default function Navbar({
 
                 <select 
                   style={{ flex: 1, padding: '12px', borderRadius: '12px', border: '1px solid var(--lux-border)', background: 'var(--lux-bg)', color: 'var(--lux-text)', outline: 'none' }}
-                  value={stateLocation}
+                  aria-label="State" value={stateLocation}
                   onChange={(e) => { setStateLocation(e.target.value); }}
                 >
                   {states.map(s => (
