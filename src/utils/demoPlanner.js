@@ -1,3 +1,4 @@
+import { WELFARE_SOURCES, translated } from '../data/welfareSources.js';
 import { SCHEMES_DB } from '../data/schemes.js';
 import { matchesCatalogRegion, CATALOG_LANGUAGES } from './catalog.js';
 
@@ -41,7 +42,7 @@ export function buildDemoRoadmap(prompt, lang = 'en', state = 'All States') {
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
     .map(row => row.s);
-  const lines = hits.map(s => `### ${s.name[lang] || s.name.en}\n${s.description[lang] || s.description.en}\n[${copy.portal}](${s.official_url})`);
+  const lines = hits.map(s => `### ${s.name[lang] || s.name.en}\n${translated(WELFARE_SOURCES[s.id].scope, lang)}\n[${copy.portal}](${WELFARE_SOURCES[s.id].links[0]})`);
   const result = hits.length ? [copy.intro, ...lines, copy.verify] : [copy.none, copy.verify];
   return { text: `## ${copy.heading}\n\n${result.join('\n\n')}`, detectedLang: lang, source: 'bundled-demo-catalog', candidateSchemeIds: hits.map(s => s.id), roadmap: null };
 }

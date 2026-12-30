@@ -1,3 +1,5 @@
+import { WELFARE_SOURCES, translated } from '../data/welfareSources';
+import { workspaceCopy } from '../data/workspaceCopy';
 import React from 'react';
 import { X, Scale, Sparkles } from 'lucide-react';
 import { SCHEMES_DB } from '../data/schemes';
@@ -63,8 +65,8 @@ export default function CompareModal({ isOpen, onClose, compareList, onNavigateT
                 </div>
 
                 <div className="comp-row">
-                  <span className="comp-label">{headersMap.benefit[lang] || headersMap.benefit.en}</span>
-                  <strong className="comp-value text-gold">{s.benefit[lang] || s.benefit.en || s.benefit}</strong>
+                  <span className="comp-label">{workspaceCopy(lang).scope}</span>
+                  <strong className="comp-value text-gold">{translated(WELFARE_SOURCES[s.id].scope, lang)}</strong>
                 </div>
 
                 <div className="comp-row">
@@ -77,9 +79,9 @@ export default function CompareModal({ isOpen, onClose, compareList, onNavigateT
 
 
                 <div className="comp-row">
-                  <span className="comp-label">{headersMap.documents[lang] || headersMap.documents.en}</span>
-                  <span className="comp-value">{(s.docs[lang] || s.docs.en || []).map(d => d.name).join(', ')}</span>
-                  <a href={s.official_url} target="_blank" rel="noopener noreferrer">Catalog portal (verify independently)</a>
+                  <span className="comp-label">{workspaceCopy(lang).current}</span>
+                  <span className="comp-value">{translated(WELFARE_SOURCES[s.id].question, lang)}</span>
+                  <a href={WELFARE_SOURCES[s.id].links[0]} target="_blank" rel="noopener noreferrer">Catalog portal (verify independently)</a>
                 </div>
 
 

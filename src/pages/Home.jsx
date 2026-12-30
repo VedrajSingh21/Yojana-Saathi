@@ -3,9 +3,10 @@ import { ArrowRight, Sparkles, ChevronRight, Landmark, Brain, IdCard } from 'luc
 import { motion } from 'framer-motion';
 
 import { useLanguage } from '../context/LanguageContext';
+import { workspaceCopy } from '../data/workspaceCopy';
 import { SCHEMES_DB } from '../data/schemes';
 
-export default function Home({ onNavigate, onTriggerAuth }) {
+export default function Home({ onNavigate }) {
   const { lang, t } = useLanguage();
 
   const milestones = [
@@ -98,8 +99,8 @@ export default function Home({ onNavigate, onTriggerAuth }) {
             transition={{ duration: 0.8, delay: 0.3 }}
             className="hero-ctas"
           >
-            <button className="btn btn-primary btn-lg" onClick={() => onTriggerAuth(true)}>
-              {t.getStarted || "Get Started"} <ArrowRight size={18} />
+            <button className="btn btn-primary btn-lg" onClick={() => onNavigate('workspace')}>
+              {workspaceCopy(lang).title} <ArrowRight size={18} />
             </button>
             <button className="btn btn-outline btn-outline-light btn-lg" onClick={() => onNavigate('planner')}>
               <Sparkles size={18} className="text-gold" /> Offline planner

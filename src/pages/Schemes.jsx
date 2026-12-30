@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Sliders, Scale, Trash2, ArrowRight, Sparkles } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { WELFARE_SOURCES, translated, MY_SCHEME_URL } from '../data/welfareSources';
+import { workspaceCopy } from '../data/workspaceCopy';
 import { SCHEMES_DB } from '../data/schemes';
 import { filterCatalog } from '../utils/catalog';
 import { useLocationContext } from '../context/LocationContext';
@@ -12,9 +14,10 @@ export default function Schemes({
   compareList, 
   onToggleCompare, 
   initialCategory = 'all',
-  onTriggerCompare
+  onTriggerCompare, savedIds, onSaveScheme
 }) {
   const { lang, t } = useLanguage();
+  const actionCopy = workspaceCopy(lang);
   const { stateLocation, setStateLocation } = useLocationContext();
   const [search, setSearch] = useState('');
   const [types, setTypes] = useState(['Central', 'State']);
@@ -171,12 +174,12 @@ export default function Schemes({
           </div>
         </div>
         <h3 className="break-words">{s.name[lang] || s.name.en}</h3>
-        <p className="scheme-desc break-words">{s.description[lang] || s.description.en}</p>
+        <p className="scheme-desc break-words">{translated(WELFARE_SOURCES[s.id].scope, lang)}</p>
         
         <div className="scheme-stats">
           <div className="stat-box">
-            <span className="stat-label">{t.estimatedBenefit || "Benefit"}</span>
-            <span className="stat-val text-gold">{s.benefit[lang] || s.benefit.en}</span>
+            <span className="stat-label">{actionCopy.scope}</span>
+            <span className="stat-val">{WELFARE_SOURCES[s.id].historical ? actionCopy.historical : actionCopy.current}</span>
           </div>
           <div className="stat-box">
             <span className="stat-label">{verificationTimeText[lang] || verificationTimeText.en}</span>
@@ -188,9 +191,9 @@ export default function Schemes({
           <div className="main-actions-group">
             <button 
               className="btn btn-primary btn-sm main-btn" 
-              onClick={() => onNavigate('form-assistant', { schemeId: s.id })}
+              onClick={() => savedIds.includes(s.id) ? onNavigate('workspace') : onSaveScheme(s.id)}
             >
-              <Sparkles size={12} /> Practice form
+              <Sparkles size={12} /> {savedIds.includes(s.id) ? actionCopy.saved + " · " + actionCopy.title : actionCopy.save}
             </button>
             <a 
               href={`https://www.google.com/search?q=${encodeURIComponent((s.name.en || s.name) + ' CSC near me')}`}
@@ -223,7 +226,7 @@ export default function Schemes({
     <div className="view-section animate-fade-in">
       <div className="schemes-hero">
         <h1 className="hero-title text-center">{t.catalogTitle || "Explore Government Schemes"}</h1>
-        <p className="text-center text-muted">Bundled historical catalog. Confirm rules, benefits and dates on official portals.</p>
+        <p className="text-center text-muted">{actionCopy.notice}</p><p className="text-center"><a href={MY_SCHEME_URL} target="_blank" rel="noopener noreferrer">{actionCopy.official}</a></p>
 
         {/* Search */}
         <div className="search-box-wrapper">

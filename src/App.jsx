@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useReducer } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
@@ -6,6 +6,8 @@ import CompareModal from './components/CompareModal';
 import EligibilityPopup from './components/EligibilityPopup';
 import { useLanguage } from './context/LanguageContext';
 import { LocationProvider } from './context/LocationContext';
+import ActionWorkspace from './pages/ActionWorkspace';
+import { readWorkspace, storeWorkspace, workspaceReducer } from './utils/workspace';
 import { parseDemoRoute } from './utils/catalog';
 // Pages
 import Home from './pages/Home';
@@ -31,6 +33,18 @@ function MainApp() {
   const [detailSchemeId, setDetailSchemeId] = useState(initialRoute.schemeId);
   const [plannerPrompt, setPlannerPrompt] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('all');
+
+  const [workspaceInitial] = useState(() => {
+    try { return readWorkspace(window.localStorage); } catch { return { items: [], unavailable: true }; }
+  });
+  const [workspaceItems, dispatchWorkspace] = useReducer(workspaceReducer, workspaceInitial.items);
+  const [storageUnavailable, setStorageUnavailable] = useState(workspaceInitial.unavailable);
+  useEffect(() => {
+    try { setStorageUnavailable(!storeWorkspace(window.localStorage, workspaceItems)); }
+    catch { setStorageUnavailable(true); }
+  }, [workspaceItems]);
+  const savedIds = workspaceItems.map(item => item.id);
+  const handleSaveScheme = id => dispatchWorkspace({ type: 'save', id });
 
   // Global App States
   const [compareList, setCompareList] = useState([]);
@@ -170,14 +184,6 @@ function MainApp() {
     ]);
   };
 
-  const handleSaveScheme = (scheme) => {
-    setNotifications(prev => [
-      { id: Date.now(), title: "Welfare Saved", text: `"${scheme.name.en}" saved to your target timelines checklist.`, time: "Just now", read: false },
-      ...prev
-    ]);
-    alert(`"${scheme.name.en}" saved to your welfare profiles tracker!`);
-  };
-
   const handleNavigateToPlannerFromCompare = (promptText) => {
     handleNavigate('planner', { defaultPrompt: promptText });
   };
@@ -214,6 +220,7 @@ function MainApp() {
       {!isPublicPage && (
         <Navbar 
           activeView={activeView}
+          workspaceCount={workspaceItems.length}
           onNavigate={handleNavigate}
           notifications={notifications}
           onClearNoti={handleClearNoti}
@@ -250,6 +257,8 @@ function MainApp() {
             onToggleCompare={handleToggleCompare}
             initialCategory={catalogCategory}
             onTriggerCompare={() => setIsCompareOpen(true)}
+            savedIds={savedIds}
+            onSaveScheme={handleSaveScheme}
             user={user}
           />
         )}
@@ -260,8 +269,11 @@ function MainApp() {
             onBack={() => handleNavigate('schemes')}
             onNavigate={handleNavigate}
             onSaveScheme={handleSaveScheme}
+            savedIds={savedIds}
           />
         )}
+
+        {activeView === 'workspace' && <ActionWorkspace items={workspaceItems} dispatch={dispatchWorkspace} storageUnavailable={storageUnavailable} onNavigate={handleNavigate} />}
 
         {activeView === 'planner' && (
           <AIPlanner 

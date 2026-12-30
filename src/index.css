@@ -3935,3 +3935,22 @@ input, textarea, select {
     text-transform: uppercase;
   }
 }
+
+/* Local preparation workspace: use the existing palette and card system. */
+.action-workspace { max-width: 1200px; margin-inline: auto; }
+.action-workspace-header, .action-card, .action-empty { padding: clamp(1rem, 3vw, 2rem); }
+.action-workspace-header h1 { display: flex; align-items: center; gap: .65rem; }
+.action-workspace-header p, .action-sources p { margin: .6rem 0; }
+.action-workspace a, .action-sources a { text-decoration: underline; }
+.action-controls { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.action-workspace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1.2rem; margin-top: 1.3rem; }
+.action-card { min-width: 0; }
+.action-card h2 { margin-bottom: .75rem; }
+.action-card progress { width: 100%; height: 1rem; accent-color: var(--primary); }
+.action-checklist { display: grid; gap: .6rem; padding: .8rem; border: 1px solid var(--border-color); margin-top: .8rem; min-width: 0; }
+.action-checklist label { display: flex; gap: .6rem; align-items: flex-start; cursor: pointer; padding: .35rem 0; }
+.action-checklist input { width: 1.2rem; height: 1.2rem; flex-shrink: 0; accent-color: var(--primary); }
+.action-source-link { display: inline-flex; gap: .3rem; align-items: center; margin: .35rem .75rem .5rem 0; }
+.action-preview-list { margin: 1rem 0; padding-inline-start: 1.5rem; }
+.action-preview-list li { padding-block: .35rem; }
+.action-empty { margin-top: 1rem; }

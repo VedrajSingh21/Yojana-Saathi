@@ -1,3 +1,6 @@
+import { WELFARE_SOURCES } from '../data/welfareSources.js';
+import { workspaceCopy } from '../data/workspaceCopy.js';
+import { exportWorkspace } from './workspace.js';
 import { SCHEMES_DB } from '../data/schemes.js';
 
 export const CATALOG_LANGUAGES = ['en', 'hi', 'ta', 'te', 'bn'];
@@ -19,7 +22,7 @@ export function filterCatalog({ search = '', lang = 'en', types = ['Central', 'S
   const selectedCategory = categoryFor(category);
   const result = SCHEMES_DB.filter(scheme => {
     const categoryName = scheme.category.en;
-    const fields = [scheme.name, scheme.description, scheme.category];
+    const fields = [scheme.name, WELFARE_SOURCES[scheme.id].scope, scheme.category];
     const matchesSearch = !query || fields.some(field =>
       [field[lang], field.en].some(value => normalize(value).includes(query)));
     const matchesCategory = ['all', 'recommended'].includes(category) || categoryName === selectedCategory;
@@ -37,28 +40,10 @@ export function findScheme(id) {
 }
 
 export function buildCatalogChecklist(scheme, lang = 'en') {
-  const name = scheme.name[lang] || scheme.name.en;
-  const docs = scheme.docs[lang] || scheme.docs.en;
-  const criteria = scheme.eligibility[lang] || scheme.eligibility.en;
-  return [
-    'YOJANA SAATHI — UNOFFICIAL OFFLINE CATALOG DEMO',
-    'Historical catalog notes only. Not an eligibility or application decision.',
-    'Confirm all rules, documents, amounts and dates with the relevant official authority.',
-    '',
-    name,
-    'Catalog portal (verify independently): ' + scheme.official_url,
-    '',
-    'Catalog document notes:',
-    ...docs.map(item => '[ ] ' + item.name),
-    '',
-    'Catalog criteria notes:',
-    ...criteria.map(item => '[ ] ' + item.name),
-    '',
-    'Do not insert real personal identifiers, bank information or documents into this demo.',
-  ].join('\n');
+  return 'YOJANA SAATHI — UNOFFICIAL OFFLINE CATALOG DEMO\nNot an eligibility or application decision.\n' + exportWorkspace([{ id: scheme.id, checked: [] }], lang, workspaceCopy(lang));
 }
 
-const plainViews = ['home', 'planner', 'schemes', 'family', 'scam-shield', 'onboarding', 'form-assistant', 'partners', 'outlier', 'achievements'];
+const plainViews = ['home', 'planner', 'schemes', 'workspace', 'family', 'scam-shield', 'onboarding', 'form-assistant', 'partners', 'outlier', 'achievements'];
 
 export function parseDemoRoute(hash = '') {
   const [view, id] = hash.replace(/^#/, '').split('/');
