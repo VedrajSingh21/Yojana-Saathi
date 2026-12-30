@@ -9,6 +9,7 @@ export const LanguageProvider = ({ children }) => {
   });
 
   useEffect(() => {
+    document.documentElement.lang = lang;
     try { localStorage.setItem('yojana_lang', lang); } catch { /* optional preference */ }
   }, [lang]);
 

@@ -1,3 +1,4 @@
+import { WELFARE_SOURCES } from '../data/welfareSources';
 import React, { useState } from 'react';
 import { HelpCircle, ChevronUp, ChevronDown } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -68,7 +69,7 @@ export default function EligibilityPopup({ onBrowseCatalog }) {
               <div className="mb-3 mt-3 text-left" style={{ background: 'rgba(255,255,255,0.02)', padding: '0.5rem 0.75rem', borderRadius: 'var(--border-radius-sm)' }}>
                 {matches.slice(0, 3).map(s => (
                   <div key={s.id} className="text-xs font-semibold mb-1">
-                    <a href={s.official_url} target="_blank" rel="noopener noreferrer">{s.name[lang] || s.name.en}</a>
+                    <a href={WELFARE_SOURCES[s.id].links[0]} target="_blank" rel="noopener noreferrer">{s.name[lang] || s.name.en}</a>
                   </div>
                 ))}
                 {matches.length > 3 && <span>+ {matches.length - 3} {t.moreSchemes || 'more'}</span>}
