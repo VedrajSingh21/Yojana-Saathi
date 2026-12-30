@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Sliders, Scale, Trash2, ArrowRight, Sparkles } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { SCHEMES_DB } from '../data/schemes';
+import { filterCatalog } from '../utils/catalog';
 import { useLocationContext } from '../context/LocationContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -11,15 +12,14 @@ export default function Schemes({
   compareList, 
   onToggleCompare, 
   initialCategory = 'all',
-  onTriggerCompare,
-  user
+  onTriggerCompare
 }) {
   const { lang, t } = useLanguage();
   const { stateLocation, setStateLocation } = useLocationContext();
   const [search, setSearch] = useState('');
   const [types, setTypes] = useState(['Central', 'State']);
   const [category, setCategory] = useState(initialCategory);
-  const [trendingTab, setTrendingTab] = useState('all-trending');
+  const [trendingTab, setTrendingTab] = useState('all');
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
 
@@ -35,11 +35,11 @@ export default function Schemes({
   ];
 
   const localizedCategories = {
-    en: { all: "All Schemes", recommended: "✨ For You", Women: "Women", Student: "Student", Farmer: "Farmer", Business: "Business", Housing: "Housing", Health: "Health", Employment: "Employment", Education: "Education", 'Senior Citizen': "Senior Citizen", Disabled: "Disabled", Minority: "Minority" },
-    hi: { all: "सभी योजनाएं", recommended: "✨ आपके लिए", Women: "महिला", Student: "छात्र", Farmer: "किसान", Business: "व्यवसाय", Housing: "आवास", Health: "स्वास्थ्य", Employment: "रोजगार", Education: "शिक्षा", 'Senior Citizen': "वरिष्ठ नागरिक", Disabled: "दिव्यांग", Minority: "अल्पसंख्यक" },
-    ta: { all: "அனைத்து திட்டங்கள்", recommended: "✨ உங்களுக்கானவை", Women: "பெண்கள்", Student: "மாணவர்", Farmer: "விவசாயி", Business: "வணிகம்", Housing: "வீட்டுவசதி", Health: "சுகாதாரம்", Employment: "வேலைவாய்ப்பு", Education: "கல்வி", 'Senior Citizen': "முதியோர்", Disabled: "மாற்றுத்திறனாளி", Minority: "சிறுபான்மையினர்" },
-    te: { all: "అన్ని పథకాలు", recommended: "✨ మీ కోసం", Women: "మహిళలు", Student: "విద్యార్థి", Farmer: "రైతు", Business: "వ్యాపారం", Housing: "గృహనిర్మాణం", Health: "ఆరోగ్యం", Employment: "ఉపాధి", Education: "విద్య", 'Senior Citizen': "సీనియర్ సిటిజన్", Disabled: "వికలాంగులు", Minority: "మైనారిటీలు" },
-    bn: { all: "সমস্ত স্কিম", recommended: "✨ আপনার জন্য", Women: "মহিলা", Student: "ছাত্র", Farmer: "কৃষক", Business: "ব্যবসা", Housing: "আবাসন", Health: "স্বাস্থ্য", Employment: "কর্মসংস্থান", Education: "শিক্ষা", 'Senior Citizen': "প্রবীণ নাগরিক", Disabled: "প্রতিবন্ধী", Minority: "সংখ্যালঘু" }
+    en: { all: "All Schemes", recommended: "All catalog entries", Women: "Women", Student: "Student", Farmer: "Farmer", Business: "Business", Housing: "Housing", Health: "Health", Employment: "Employment", Education: "Education", 'Senior Citizen': "Senior Citizen", Disabled: "Disabled", Minority: "Minority" },
+    hi: { all: "सभी योजनाएं", recommended: "सभी कैटलॉग प्रविष्टियाँ", Women: "महिला", Student: "छात्र", Farmer: "किसान", Business: "व्यवसाय", Housing: "आवास", Health: "स्वास्थ्य", Employment: "रोजगार", Education: "शिक्षा", 'Senior Citizen': "वरिष्ठ नागरिक", Disabled: "दिव्यांग", Minority: "अल्पसंख्यक" },
+    ta: { all: "அனைத்து திட்டங்கள்", recommended: "அனைத்து பதிவுகள்", Women: "பெண்கள்", Student: "மாணவர்", Farmer: "விவசாயி", Business: "வணிகம்", Housing: "வீட்டுவசதி", Health: "சுகாதாரம்", Employment: "வேலைவாய்ப்பு", Education: "கல்வி", 'Senior Citizen': "முதியோர்", Disabled: "மாற்றுத்திறனாளி", Minority: "சிறுபான்மையினர்" },
+    te: { all: "అన్ని పథకాలు", recommended: "అన్ని అంశాలు", Women: "మహిళలు", Student: "విద్యార్థి", Farmer: "రైతు", Business: "వ్యాపారం", Housing: "గృహనిర్మాణం", Health: "ఆరోగ్యం", Employment: "ఉపాధి", Education: "విద్య", 'Senior Citizen': "సీనియర్ సిటిజన్", Disabled: "వికలాంగులు", Minority: "మైనారిటీలు" },
+    bn: { all: "সমস্ত স্কিম", recommended: "সব ক্যাটালগের তথ্য", Women: "মহিলা", Student: "ছাত্র", Farmer: "কৃষক", Business: "ব্যবসা", Housing: "আবাসন", Health: "স্বাস্থ্য", Employment: "কর্মসংস্থান", Education: "শিক্ষা", 'Senior Citizen': "প্রবীণ নাগরিক", Disabled: "প্রতিবন্ধী", Minority: "সংখ্যালঘু" }
   };
 
   const handleTypeChange = (typeVal) => {
@@ -55,52 +55,18 @@ export default function Schemes({
     setTypes(['Central', 'State']);
     setStateLocation('All States');
     setCategory('all');
-    setTrendingTab('all-trending');
+    setTrendingTab('all');
   };
 
-  // Filter schemes
-  let filtered = SCHEMES_DB.filter(scheme => {
-    const locName = scheme.name[lang] || scheme.name.en || "";
-    const locDesc = scheme.description[lang] || scheme.description.en || "";
-    const locCat = scheme.category[lang] || scheme.category.en || "";
-
-    const matchesSearch = locName.toLowerCase().includes(search.toLowerCase()) ||
-                          locDesc.toLowerCase().includes(search.toLowerCase()) ||
-                          locCat.toLowerCase().includes(search.toLowerCase());
-    const matchesType = types.length === 0 ? true : types.includes(scheme.type);
-    
-    let matchesCategory = false;
-    const baseCategory = scheme.category.en || scheme.category;
-    if (category === 'all') {
-      matchesCategory = true;
-    } else if (category === 'recommended') {
-      if (!user) {
-        matchesCategory = true;
-      } else {
-        const familyOccupations = user.family ? user.family.map(m => m.occupation) : [user.occupation];
-        const hasSenior = user.family ? user.family.some(m => m.age >= 60) : user.age >= 60;
-        
-        matchesCategory = familyOccupations.includes(baseCategory) || 
-                          (hasSenior && baseCategory === 'Senior Citizen') ||
-                          ['Housing', 'Health'].includes(baseCategory);
-      }
-    } else {
-      matchesCategory = baseCategory === category;
-    }
-    
-    return matchesSearch && matchesType && matchesCategory;
-  });
-
-  // Tab filters
-  if (trendingTab === 'recently-updated') {
-    filtered = [...filtered].sort((a, b) => b.id.localeCompare(a.id)).slice(0, 4);
-  } else if (trendingTab === 'most-applied') {
-    filtered = [...filtered].sort((a, b) => a.id.localeCompare(b.id)).slice(0, 4);
-  } else if (trendingTab === 'deadline-soon') {
-    filtered = [...filtered].sort((a, b) => (a.category.en || a.category).localeCompare(b.category.en || b.category)).slice(0, 4);
-  } else if (trendingTab === 'new-launch') {
-    filtered = [...filtered].filter(s => s.type === 'State').slice(0, 4);
-  }
+  // These are catalog filters, not a personalized eligibility or popularity ranking.
+  const filtered = filterCatalog({ search, lang, types, category, state: stateLocation, tab: trendingTab });
+  const tabLabels = {
+    en: ['All entries', 'Name A–Z', 'Central entries', 'State entries'],
+    hi: ['सभी प्रविष्टियाँ', 'नाम क्रम', 'केंद्रीय प्रविष्टियाँ', 'राज्य प्रविष्टियाँ'],
+    ta: ['அனைத்து பதிவுகள்', 'பெயர் வரிசை', 'மத்திய பதிவுகள்', 'மாநில பதிவுகள்'],
+    te: ['అన్ని అంశాలు', 'పేరు క్రమం', 'కేంద్ర అంశాలు', 'రాష్ట్ర అంశాలు'],
+    bn: ['সব তথ্য', 'নামের ক্রম', 'কেন্দ্রীয় তথ্য', 'রাজ্য তথ্য'],
+  };
 
   // Localized UI Texts
   const widgetTitle = { en: "Scheme Compare", hi: "योजना तुलना", ta: "திட்ட ஒப்பீடு", te: "పథకాల పోలిక", bn: "স্কিম তুলনা" };
@@ -125,7 +91,7 @@ export default function Schemes({
     te: `${filtered.length} పథకాలు చూపబడుతున్నాయి`,
     bn: `${filtered.length}টি স্কিম দেখানো হচ্ছে`
   };
-  const verificationTimeText = { en: "Verification Time", hi: "सत्यापन समय", ta: "சரிபார்ப்பு நேரம்", te: "ధృవీకరణ సమయం", bn: "যাচাইকরণের সময়" };
+  const verificationTimeText = { en: 'Current rules', hi: 'वर्तमान नियम', ta: 'தற்போதைய விதிகள்', te: 'ప్రస్తుత నియమాలు', bn: 'বর্তমান নিয়ম' };
   const learnMoreText = { en: "Learn More", hi: "अधिक जानें", ta: "மேலும் அறிய", te: "మరింత తెలుసుకోండి", bn: "বিস্তারিত জানুন" };
   const noMatchTitle = {
     en: "No schemes match your criteria",
@@ -181,7 +147,7 @@ export default function Schemes({
   };
 
   const centralSchemes = filtered.filter(s => s.type === 'Central');
-  const stateSchemes = filtered.filter(s => s.type === 'State' && (stateLocation === 'All States' || s.state === stateLocation));
+  const stateSchemes = filtered.filter(s => s.type === 'State');
 
   const renderSchemeCard = (s) => {
     const isCompared = compareList.includes(s.id);
@@ -214,7 +180,7 @@ export default function Schemes({
           </div>
           <div className="stat-box">
             <span className="stat-label">{verificationTimeText[lang] || verificationTimeText.en}</span>
-            <span className="stat-val">{t.twoToFourWeeks || "2-4 Weeks"}</span>
+            <span className="stat-val">{t.officialWeb || 'Check official portal'}</span>
           </div>
         </div>
 
@@ -222,9 +188,9 @@ export default function Schemes({
           <div className="main-actions-group">
             <button 
               className="btn btn-primary btn-sm main-btn" 
-              onClick={() => onNavigate('form-assistant')}
+              onClick={() => onNavigate('form-assistant', { schemeId: s.id })}
             >
-              <Sparkles size={12} /> {t.fillWithAI || "Fill with AI"}
+              <Sparkles size={12} /> Practice form
             </button>
             <a 
               href={`https://www.google.com/search?q=${encodeURIComponent((s.name.en || s.name) + ' CSC near me')}`}
@@ -257,7 +223,7 @@ export default function Schemes({
     <div className="view-section animate-fade-in">
       <div className="schemes-hero">
         <h1 className="hero-title text-center">{t.catalogTitle || "Explore Government Schemes"}</h1>
-        <p className="text-center text-muted">{t.catalogSubtitle || "AI organized. Easy to understand. Always updated."}</p>
+        <p className="text-center text-muted">Bundled historical catalog. Confirm rules, benefits and dates on official portals.</p>
 
         {/* Search */}
         <div className="search-box-wrapper">
@@ -277,11 +243,11 @@ export default function Schemes({
 
         {/* Suggestion pills */}
         <div className="search-suggestions">
-          {['PM Awas', 'PM Kisan', 'Startup India', 'Scholarship', 'Women', 'Senior Citizen'].map(tag => (
+          {['PM Awas', 'PM Kisan', 'MUDRA', 'Scholarship', 'Women', 'Health'].map(tag => (
             <span 
               key={tag} 
               className="suggestion-tag"
-              onClick={() => setSearch(tag === 'Startup India' ? 'Startup' : tag)}
+              onClick={() => setSearch(tag)}
             >
               {t[tag.replace(/\s+/g, '')] || tag}
             </span>
@@ -389,36 +355,12 @@ export default function Schemes({
         <main className="schemes-grid-content">
           <div className="trending-tabs-container">
             <div className="tabs-header">
-              <button 
-                className={`tab-btn ${trendingTab === 'all-trending' ? 'active' : ''}`}
-                onClick={() => setTrendingTab('all-trending')}
-              >
-                {localizedCategories[lang]?.all || 'All Schemes'}
-              </button>
-              <button 
-                className={`tab-btn ${trendingTab === 'recently-updated' ? 'active' : ''}`}
-                onClick={() => setTrendingTab('recently-updated')}
-              >
-                {t.tabRecentlyUpdated}
-              </button>
-              <button 
-                className={`tab-btn ${trendingTab === 'most-applied' ? 'active' : ''}`}
-                onClick={() => setTrendingTab('most-applied')}
-              >
-                {t.tabMostApplied}
-              </button>
-              <button 
-                className={`tab-btn ${trendingTab === 'deadline-soon' ? 'active' : ''}`}
-                onClick={() => setTrendingTab('deadline-soon')}
-              >
-                {t.tabDeadlineSoon}
-              </button>
-              <button 
-                className={`tab-btn ${trendingTab === 'new-launch' ? 'active' : ''}`}
-                onClick={() => setTrendingTab('new-launch')}
-              >
-                {t.tabNewLaunch}
-              </button>
+              {['all', 'name', 'central', 'state'].map((tab, index) => (
+                <button key={tab} type="button" className={`tab-btn ${trendingTab === tab ? 'active' : ''}`}
+                  onClick={() => setTrendingTab(tab)}>
+                  {(tabLabels[lang] || tabLabels.en)[index]}
+                </button>
+              ))}
             </div>
           </div>
 
